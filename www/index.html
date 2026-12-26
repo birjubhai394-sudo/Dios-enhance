@@ -236,27 +236,36 @@
   function downloadItem(i){const p=gallery[i];if(p)saveWithFilter(p.after,p.name,p.filter||"none");}
   function downloadCurrentFs(){if(fsItem)saveWithFilter(fsItem.after,fsItem.name,getFsFilter());}
   function saveWithFilter(src,name,filter){
-  statusText.textContent="Saving...";
+  statusText.textContent="Saving to phone...";
   const im=new Image();im.crossOrigin="anonymous";
-  im.onload=()=>{
+  im.onload=async ()=>{
     const c=document.createElement("canvas");c.width=im.width;c.height=im.height;
     const x=c.getContext("2d");x.filter=filter||"none";x.drawImage(im,0,0);
     const dataUrl=c.toDataURL("image/png");
-    const a=document.createElement("a");
-    a.href=dataUrl;a.download=name||"DIOS_4K.png";
+    const base64Data=dataUrl.split(",")[1];
+    const fileName=(name||"DIOS_4K.png").replace(/[^a-zA-Z0-9._-]/g,"_");
+    try{
+      if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem){
+        await window.Capacitor.Plugins.Filesystem.writeFile({
+          path: fileName,
+          data: base64Data,
+          directory: "DOCUMENTS"
+        });
+        statusText.textContent="Saved: Documents/"+fileName;
+        alert("✅ Photo Saved!\nFile Manager → Documents → "+fileName);
+        return;
+      }
+    }catch(err){
+      alert("Save error: "+(err.message||err));
+    }
+    const a=document.createElement("a");a.href=dataUrl;a.download=fileName;
     document.body.appendChild(a);a.click();a.remove();
-    // Fallback for Android WebView: open in a clean save sheet
-    const w=document.createElement("div");
-    w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:12px;";
-    w.innerHTML=`<div style="color:#fde047;font-weight:800;font-size:14px;">Photo par 1 sec hold karke Save karo</div><img src="${dataUrl}" style="max-width:100%;max-height:70vh;border-radius:12px;border:1px solid #f59e0b;"><button onclick="this.parentElement.remove()" style="padding:10px 24px;border-radius:99px;border:none;background:#f59e0b;color:#000;font-weight:800;font-size:13px;">Close</button>`;
-    document.body.appendChild(w);
-    statusText.textContent="Ready to Save: "+name;
+    statusText.textContent="Downloaded: "+fileName;
   };
   im.onerror=()=>{statusText.textContent="Save failed";alert("Image load error");};
   im.src=src;
 }
-function _oldSaveUnused(src,name,filter){const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.filter=filter||"none";x.drawImage(im,0,0);const a=document.createElement("a");a.download=name;a.href=c.toDataURL("image/png");a.click();};im.src=src;}
-  function setScale(s){scale=s;scale2.classList.toggle("active",s===2);scale4.classList.toggle("active",s===4);}
+function setScale(s){scale=s;scale2.classList.toggle("active",s===2);scale4.classList.toggle("active",s===4);}
   function getFilterStr(){return `brightness(${brightness.value}%) contrast(${Number(contrast.value)+Math.round(sharpness.value*0.25)}%) saturate(${saturate.value}%) sepia(${warmth.value}%) ${activeFilter==='none'?'':activeFilter}`.trim();}
   function applyVisuals(){const f=getFilterStr();document.getElementById("miniThumb").style.filter=f;if(document.getElementById("fsModal").classList.contains("show"))imgAfter.style.filter=getFsFilter();}
   function setFilter(f,el){activeFilter=f;el.parentElement.querySelectorAll(".pill").forEach(p=>p.classList.remove("active"));el.classList.add("active");applyVisuals();}
