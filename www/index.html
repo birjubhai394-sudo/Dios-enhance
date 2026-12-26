@@ -236,23 +236,23 @@
   function downloadItem(i){const p=gallery[i];if(p)saveWithFilter(p.after,p.name,p.filter||"none");}
   function downloadCurrentFs(){if(fsItem)saveWithFilter(fsItem.after,fsItem.name,getFsFilter());}
   function saveWithFilter(src,name,filter){
+  statusText.textContent="Saving...";
   const im=new Image();im.crossOrigin="anonymous";
   im.onload=()=>{
     const c=document.createElement("canvas");c.width=im.width;c.height=im.height;
     const x=c.getContext("2d");x.filter=filter||"none";x.drawImage(im,0,0);
-    c.toBlob(async blob=>{
-      if(!blob)return;
-      const file=new File([blob],name,{type:"image/png"});
-      if(navigator.canShare && navigator.canShare({files:[file]})){
-        try{await navigator.share({files:[file],title:name});return;}catch(e){}
-      }
-      const url=URL.createObjectURL(blob);
-      const a=document.createElement("a");a.href=url;a.download=name;
-      document.body.appendChild(a);a.click();a.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),4000);
-      statusText.textContent="Saved: "+name;
-    },"image/png");
+    const dataUrl=c.toDataURL("image/png");
+    const a=document.createElement("a");
+    a.href=dataUrl;a.download=name||"DIOS_4K.png";
+    document.body.appendChild(a);a.click();a.remove();
+    // Fallback for Android WebView: open in a clean save sheet
+    const w=document.createElement("div");
+    w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:12px;";
+    w.innerHTML=`<div style="color:#fde047;font-weight:800;font-size:14px;">Photo par 1 sec hold karke Save karo</div><img src="${dataUrl}" style="max-width:100%;max-height:70vh;border-radius:12px;border:1px solid #f59e0b;"><button onclick="this.parentElement.remove()" style="padding:10px 24px;border-radius:99px;border:none;background:#f59e0b;color:#000;font-weight:800;font-size:13px;">Close</button>`;
+    document.body.appendChild(w);
+    statusText.textContent="Ready to Save: "+name;
   };
+  im.onerror=()=>{statusText.textContent="Save failed";alert("Image load error");};
   im.src=src;
 }
 function _oldSaveUnused(src,name,filter){const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.filter=filter||"none";x.drawImage(im,0,0);const a=document.createElement("a");a.download=name;a.href=c.toDataURL("image/png");a.click();};im.src=src;}
