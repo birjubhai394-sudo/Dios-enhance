@@ -1,0 +1,6 @@
+{
+  "appId": "com.dios.enhancerpro",
+  "appName": "DIOS Enhancer Pro",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
