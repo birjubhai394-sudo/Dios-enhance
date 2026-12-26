@@ -1,163 +1,378 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DIOS Enhancer Pro</title>
-  <style>
-    :root { --bg:#0b0d12; --card:#141821; --accent:#f5b942; --accent2:#4f8cff; --text:#f3f5f9; --muted:#8b93a7; --border:#232a3b; }
-    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
-    body { background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
-    header { display:flex; justify-content:space-between; align-items:center; padding:14px 16px; border-bottom:1px solid var(--border); background:#0e1118; }
-    .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:18px; }
-    .logo-badge { width:32px; height:32px; border-radius:9px; background:linear-gradient(135deg,var(--accent),#e07b24); color:#0b0d12; display:grid; place-items:center; font-weight:900; }
-    .btn-sm { background:var(--card); color:var(--text); border:1px solid var(--border); padding:7px 12px; border-radius:10px; font-size:12px; cursor:pointer; }
-    main { flex:1; padding:14px; display:flex; flex-direction:column; gap:14px; max-width:600px; width:100%; margin:0 auto; }
-    .tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; background:var(--card); padding:5px; border-radius:12px; border:1px solid var(--border); }
-    .tab { padding:10px; border-radius:9px; text-align:center; font-size:13px; font-weight:700; color:var(--muted); cursor:pointer; }
-    .tab.active { background:linear-gradient(135deg,var(--accent2),#3b6fe0); color:#fff; }
-    .upload-box { border:2px dashed var(--border); border-radius:16px; background:var(--card); padding:28px 16px; text-align:center; cursor:pointer; }
-    .upload-box h3 { font-size:15px; margin-bottom:6px; }
-    .upload-box p { font-size:12px; color:var(--muted); }
-    .preview-wrap { display:none; position:relative; width:100%; aspect-ratio:4/5; max-height:440px; border-radius:16px; overflow:hidden; background:#000; border:1px solid var(--border); }
-    .preview-wrap img, .preview-wrap video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
-    .after-layer { clip-path:inset(0 0 0 50%); }
-    .slider-line { position:absolute; top:0; bottom:0; left:50%; width:2px; background:var(--accent); pointer-events:none; }
-    .slider-handle { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:34px; height:34px; border-radius:50%; background:var(--accent); color:#000; display:grid; place-items:center; font-weight:900; pointer-events:none; }
-    .compare-range { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:ew-resize; z-index:5; }
-    .tag { position:absolute; top:10px; padding:4px 9px; border-radius:8px; background:rgba(0,0,0,0.65); font-size:11px; font-weight:700; z-index:3; }
-    .tag.before { left:10px; } .tag.after { right:10px; color:var(--accent); }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:12px; }
-    .row { display:flex; justify-content:space-between; align-items:center; font-size:13px; }
-    .row span.val { color:var(--accent); font-weight:700; }
-    input[type="range"] { width:100%; accent-color:var(--accent); }
-    .chips { display:flex; gap:8px; flex-wrap:wrap; }
-    .chip { flex:1; text-align:center; padding:9px 10px; border-radius:10px; background:#1c2230; border:1px solid var(--border); font-size:12px; font-weight:600; cursor:pointer; }
-    .chip.active { border-color:var(--accent); color:var(--accent); background:rgba(245,185,66,0.12); }
-    .btn-primary { width:100%; padding:14px; border:none; border-radius:12px; background:linear-gradient(135deg,var(--accent),#e0821c); color:#0b0d12; font-size:15px; font-weight:800; cursor:pointer; }
-    .btn-primary:disabled { opacity:0.5; }
-    .btn-download { width:100%; padding:13px; border:none; border-radius:12px; display:none; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:14px; font-weight:800; text-align:center; text-decoration:none; }
-    .status { font-size:12px; color:var(--muted); text-align:center; min-height:16px; }
-    .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); align-items:center; justify-content:center; padding:16px; z-index:20; }
-    .modal-box { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; width:100%; max-width:400px; display:flex; flex-direction:column; gap:12px; }
-    .modal-box input { width:100%; padding:11px; border-radius:10px; border:1px solid var(--border); background:#0b0d12; color:var(--text); font-size:13px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DIOS Studio Pro</title>
+<style>
+  :root{--bg:#090b10;--card:#131722;--glass:rgba(19,23,34,0.82);--border:rgba(255,255,255,0.09);--gold:#f59e0b;--gold2:#fbbf24;--text:#f8fafc;--muted:#94a3b8;--green:#10b981;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;padding-bottom:24px;}
+
+  /* Floating Banner */
+  .top-banner{position:sticky;top:10px;z-index:50;margin:10px 12px 6px;padding:10px 14px;border-radius:18px;background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,0.45);}
+  .brand{display:flex;align-items:center;gap:9px;}
+  .logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#f59e0b,#ea580c);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:#000;}
+  .brand-title{font-weight:800;font-size:15px;letter-spacing:0.3px;}
+  .brand-sub{font-size:10px;color:var(--gold2);font-weight:600;letter-spacing:0.6px;text-transform:uppercase;}
+  .srv-btn{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;background:rgba(255,255,255,0.06);border:1px solid var(--border);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;}
+  .dot{width:8px;height:8px;border-radius:50%;background:#64748b;}
+  .dot.on{background:var(--green);box-shadow:0 0 8px var(--green);}
+
+  /* Upload Area */
+  .upload-card{margin:10px 12px;padding:16px;border-radius:16px;background:var(--card);border:1.5px dashed rgba(245,158,11,0.35);text-align:center;cursor:pointer;}
+  .upload-card h3{font-size:14px;font-weight:700;margin-bottom:3px;}
+  .upload-card p{font-size:11px;color:var(--muted);}
+
+  /* Canvas Preview */
+  .stage{position:relative;margin:6px 12px;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--border);min-height:280px;max-height:48vh;display:flex;align-items:center;justify-content:center;touch-action:none;}
+  .compare-wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;user-select:none;}
+  .compare-wrap img{max-width:100%;max-height:46vh;display:block;object-fit:contain;transition:filter 0.1s;}
+  .after-layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;clip-path:inset(0 0 0 50%);}
+  .after-layer img{max-width:100%;max-height:46vh;object-fit:contain;}
+  .badge{position:absolute;top:10px;padding:4px 9px;border-radius:99px;background:rgba(0,0,0,0.65);backdrop-filter:blur(6px);font-size:10px;font-weight:800;letter-spacing:0.4px;z-index:5;}
+  .badge.left{left:10px;color:#fff;}
+  .badge.right{right:10px;color:var(--gold2);}
+  .slider-line{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--gold);z-index:6;pointer-events:none;}
+  .slider-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:var(--gold);color:#000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,0.5);z-index:7;pointer-events:none;}
+  .placeholder{color:var(--muted);font-size:13px;text-align:center;padding:40px 20px;}
+
+  /* Floating Status */
+  .status-bar{margin:4px 14px;font-size:12px;text-align:center;color:var(--muted);min-height:18px;}
+
+  /* Tool Dock Tabs */
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{flex:0 0 auto;padding:9px 14px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;}
+  .tab.active{background:rgba(245,158,11,0.16);border-color:var(--gold);color:var(--gold2);}
+
+  /* Tool Panel */
+  .panel{margin:4px 12px 10px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--border);}
+  .pane{display:none;}
+  .pane.active{display:block;}
+  .row{display:flex;gap:8px;margin-bottom:10px;}
+  .pill{flex:1;padding:10px 8px;border-radius:11px;background:#0d1018;border:1px solid var(--border);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;text-align:center;}
+  .pill.active{border-color:var(--gold);color:var(--gold2);background:rgba(245,158,11,0.1);}
+  .ctrl{margin-bottom:10px;}
+  .ctrl-head{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;color:#cbd5e1;font-weight:600;}
+  .ctrl-head span:last-child{color:var(--gold2);}
+  input[type=range]{width:100%;accent-color:var(--gold);height:5px;}
+
+  /* Action Buttons */
+  .actions{padding:0 12px;display:flex;flex-direction:column;gap:8px;}
+  .btn-primary{width:100%;padding:13px;border:none;border-radius:14px;background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#000;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 6px 18px rgba(245,158,11,0.28);}
+  .btn-primary:disabled{opacity:0.5;}
+  .btn-save{width:100%;padding:12px;border:none;border-radius:14px;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-weight:800;font-size:14px;cursor:pointer;}
+  .btn-save:disabled{opacity:0.45;}
+
+  /* Settings Modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:100;padding:18px;}
+  .modal{width:100%;max-width:360px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px;}
+  .modal h3{font-size:16px;font-weight:800;margin-bottom:6px;}
+  .modal p{font-size:12px;color:var(--muted);margin-bottom:12px;}
+  .modal input{width:100%;padding:11px 12px;border-radius:11px;background:#090b10;border:1px solid var(--border);color:#fff;font-size:13px;outline:none;}
+  .modal input:focus{border-color:var(--gold);}
+  .btn-key{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:11px;border-radius:11px;background:#1e293b;border:1px solid var(--gold);color:var(--gold2);font-weight:700;text-decoration:none;font-size:13px;}
+  .modal-btns{display:flex;gap:8px;margin-top:14px;}
+  .modal-btns button{flex:1;padding:11px;border-radius:11px;border:none;font-weight:700;cursor:pointer;font-size:13px;}
+  .btn-cancel{background:#1f2937;color:#cbd5e1;}
+  .btn-ok{background:var(--gold);color:#000;}
+</style>
 </head>
 <body>
-  <header>
-    <div class="logo"><div class="logo-badge">D</div><div>DIOS <span style="color:var(--accent)">PRO</span></div></div>
-    <button class="btn-sm" onclick="openSettings()">⚙️ AI Server</button>
-  </header>
-  <main>
-    <div class="tabs">
-      <div class="tab active" id="tabPhoto" onclick="switchMode('photo')">📸 Photo 4K AI</div>
-      <div class="tab" id="tabVideo" onclick="switchMode('video')">🎬 Video 60FPS</div>
-    </div>
-    <input type="file" id="fileInput" accept="image/*" hidden />
-    <div class="upload-box" onclick="document.getElementById('fileInput').click()">
-      <h3 id="uploadTitle">Photo Select Karo (Gallery)</h3>
-      <p id="uploadSub">Blur hataye, Natural Face Restore & 4K Upscale</p>
-    </div>
-    <div class="preview-wrap" id="previewWrap">
-      <span class="tag before">BEFORE</span><span class="tag after">AFTER 4K</span>
-      <img id="imgBefore" alt="Before" /><img id="imgAfter" class="after-layer" alt="After" />
-      <video id="vidBefore" controls muted loop style="display:none"></video>
-      <video id="vidAfter" class="after-layer" muted loop style="display:none"></video>
-      <div class="slider-line" id="sliderLine"></div><div class="slider-handle" id="sliderHandle">⇆</div>
-      <input type="range" class="compare-range" id="compareRange" min="0" max="100" value="50" />
-    </div>
-    <div class="card">
-      <div class="row"><span>Upscale Quality</span><span class="val" id="scaleLabel">4x Ultra HD</span></div>
-      <div class="chips">
-        <div class="chip" onclick="setScale(2,this)">2x HD</div>
-        <div class="chip active" onclick="setScale(4,this)">4x Ultra 4K</div>
-      </div>
-      <div class="row"><span>Natural Face Fidelity</span><span class="val" id="fidelityVal">0.70</span></div>
-      <input type="range" id="fidelitySlider" min="0.1" max="1.0" step="0.05" value="0.7" oninput="document.getElementById('fidelityVal').innerText=Number(this.value).toFixed(2)" />
-      <div class="chips">
-        <div class="chip active" id="chipHdr" onclick="this.classList.toggle('active')">✨ Auto HDR Tone</div>
-        <div class="chip" id="chip60fps" onclick="this.classList.toggle('active')" style="display:none">⚡ 60FPS Smooth</div>
+
+  <!-- Floating Top Banner -->
+  <div class="top-banner">
+    <div class="brand">
+      <div class="logo">D</div>
+      <div>
+        <div class="brand-title">DIOS Studio</div>
+        <div class="brand-sub">4K AI Editor</div>
       </div>
     </div>
-    <button class="btn-primary" id="enhanceBtn" onclick="startEnhance()" disabled>🚀 Enhance with DIOS AI</button>
-    <a class="btn-download" id="downloadBtn" download="dios-enhanced-4k.png">⬇️ Download Enhanced 4K</a>
-    <div class="status" id="statusText">Pehle photo ya video select karo.</div>
-  </main>
-  <div class="modal" id="settingsModal">
-    <div class="modal-box">
-      <h3 style="font-size:15px;">Apna AI GPU Server URL</h3>
-      <input type="url" id="serverUrlInput" placeholder="https://your-space.hf.space" />
-      <div style="display:flex;gap:8px;">
-        <button class="btn-primary" style="padding:10px;" onclick="saveSettings()">Save</button>
-        <button class="btn-sm" onclick="document.getElementById('settingsModal').style.display='none'">Close</button>
+    <button class="srv-btn" onclick="openSettings()">
+      <span class="dot" id="srvDot"></span>
+      <span id="srvLabel">AI Server</span>
+    </button>
+  </div>
+
+  <!-- Upload -->
+  <label class="upload-card">
+    <input type="file" id="fileInput" accept="image/*" hidden>
+    <h3>📸 Photo Select Karo (Gallery)</h3>
+    <p>4K AI Upscale, Blur Remove, Crop &amp; Pro Color Edit</p>
+  </label>
+
+  <!-- Preview Stage -->
+  <div class="stage" id="stage">
+    <div class="placeholder" id="placeholder">Upar se koi bhi photo choose karo edit karne ke liye ✨</div>
+    <div class="compare-wrap" id="compareWrap" style="display:none;">
+      <span class="badge left">BEFORE</span>
+      <span class="badge right">AFTER</span>
+      <img id="imgBefore" alt="before">
+      <div class="after-layer" id="afterLayer">
+        <img id="imgAfter" alt="after">
+      </div>
+      <div class="slider-line" id="sliderLine"></div>
+      <div class="slider-knob" id="sliderKnob">⇄</div>
+    </div>
+  </div>
+
+  <div class="status-bar" id="statusText">Ready</div>
+
+  <!-- Tool Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('ai',this)">✨ AI Enhance</button>
+    <button class="tab" onclick="switchTab('blur',this)">🔍 Blur Remove</button>
+    <button class="tab" onclick="switchTab('crop',this)">✂️ Crop</button>
+    <button class="tab" onclick="switchTab('adjust',this)">🎨 Edit</button>
+    <button class="tab" onclick="switchTab('filter',this)">🌟 Filters</button>
+  </div>
+
+  <!-- Tool Panels -->
+  <div class="panel">
+    <!-- AI Enhance -->
+    <div class="pane active" id="pane-ai">
+      <div class="row">
+        <div class="pill" id="scale2" onclick="setScale(2)">2x HD</div>
+        <div class="pill active" id="scale4" onclick="setScale(4)">4x Ultra 4K</div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Natural Face Fidelity</span><span id="fidVal">0.70</span></div>
+        <input type="range" id="fidelity" min="0.1" max="1.0" step="0.05" value="0.70" oninput="fidVal.textContent=Number(this.value).toFixed(2)">
+      </div>
+      <div class="pill active" id="hdrBtn" onclick="toggleHdr()">✨ Auto HDR Tone: ON</div>
+    </div>
+
+    <!-- Blur Remove -->
+    <div class="pane" id="pane-blur">
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Deblur / Sharpness</span><span id="sharpVal">0%</span></div>
+        <input type="range" id="sharpness" min="0" max="100" value="0" oninput="sharpVal.textContent=this.value+'%';applyVisuals()">
+      </div>
+      <button class="pill active" style="width:100%;" onclick="runAiEnhance(true)">⚡ Run AI Blur Remove (T4 GPU)</button>
+    </div>
+
+    <!-- Crop & Rotate -->
+    <div class="pane" id="pane-crop">
+      <div class="row">
+        <div class="pill" onclick="applyCrop(0)">Free</div>
+        <div class="pill" onclick="applyCrop(1)">1:1</div>
+        <div class="pill" onclick="applyCrop(4/5)">4:5</div>
+        <div class="pill" onclick="applyCrop(9/16)">9:16</div>
+        <div class="pill" onclick="applyCrop(16/9)">16:9</div>
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <div class="pill" onclick="rotateImg()">↻ Rotate 90°</div>
+        <div class="pill" onclick="flipImg()">⇆ Flip</div>
+      </div>
+    </div>
+
+    <!-- Edit / Adjust -->
+    <div class="pane" id="pane-adjust">
+      <div class="ctrl"><div class="ctrl-head"><span>Brightness</span><span id="bVal">100%</span></div><input type="range" id="brightness" min="50" max="150" value="100" oninput="bVal.textContent=this.value+'%';applyVisuals()"></div>
+      <div class="ctrl"><div class="ctrl-head"><span>Contrast</span><span id="cVal">100%</span></div><input type="range" id="contrast" min="50" max="160" value="100" oninput="cVal.textContent=this.value+'%';applyVisuals()"></div>
+      <div class="ctrl"><div class="ctrl-head"><span>Saturation</span><span id="sVal">100%</span></div><input type="range" id="saturate" min="0" max="200" value="100" oninput="sVal.textContent=this.value+'%';applyVisuals()"></div>
+      <div class="ctrl" style="margin-bottom:0;"><div class="ctrl-head"><span>Warmth</span><span id="wVal">0%</span></div><input type="range" id="warmth" min="0" max="60" value="0" oninput="wVal.textContent=this.value+'%';applyVisuals()"></div>
+    </div>
+
+    <!-- Filters -->
+    <div class="pane" id="pane-filter">
+      <div class="row" style="margin-bottom:0;">
+        <div class="pill active" onclick="setFilter('none',this)">Natural</div>
+        <div class="pill" onclick="setFilter('contrast(1.18) saturate(1.22)',this)">Crisp</div>
+        <div class="pill" onclick="setFilter('contrast(1.15) saturate(1.1) sepia(0.22)',this)">Cinema</div>
+        <div class="pill" onclick="setFilter('grayscale(1) contrast(1.2)',this)">B&amp;W</div>
       </div>
     </div>
   </div>
-  <script>
-    let mode="photo", scale=4, selectedFile=null, serverUrl=localStorage.getItem("dios_enhancer_url")||"";
-    const fileInput=document.getElementById("fileInput"), previewWrap=document.getElementById("previewWrap");
-    const imgBefore=document.getElementById("imgBefore"), imgAfter=document.getElementById("imgAfter");
-    const vidBefore=document.getElementById("vidBefore"), vidAfter=document.getElementById("vidAfter");
-    const enhanceBtn=document.getElementById("enhanceBtn"), downloadBtn=document.getElementById("downloadBtn");
-    const statusText=document.getElementById("statusText");
-    document.getElementById("compareRange").addEventListener("input",e=>{
-      const v=e.target.value;
-      document.getElementById("sliderLine").style.left=v+"%";
-      document.getElementById("sliderHandle").style.left=v+"%";
-      imgAfter.style.clipPath=vidAfter.style.clipPath=`inset(0 0 0 ${v}%)`;
-    });
-    function switchMode(m){
-      mode=m;
-      document.getElementById("tabPhoto").classList.toggle("active",m==="photo");
-      document.getElementById("tabVideo").classList.toggle("active",m==="video");
-      fileInput.accept=m==="photo"?"image/*":"video/*";
-      document.getElementById("uploadTitle").innerText=m==="photo"?"Photo Select Karo (Gallery)":"Video Select Karo (Gallery)";
-      document.getElementById("chip60fps").style.display=m==="video"?"block":"none";
-      downloadBtn.style.display="none"; previewWrap.style.display="none"; selectedFile=null; enhanceBtn.disabled=true;
-    }
-    function setScale(s,el){
-      scale=s; document.getElementById("scaleLabel").innerText=s===4?"4x Ultra HD":"2x HD";
-      el.parentElement.querySelectorAll(".chip").forEach(c=>c.classList.remove("active")); el.classList.add("active");
-    }
-    fileInput.addEventListener("change",e=>{
-      const f=e.target.files[0]; if(!f) return; selectedFile=f;
-      const u=URL.createObjectURL(f); previewWrap.style.display="block"; downloadBtn.style.display="none"; enhanceBtn.disabled=false;
-      if(mode==="photo"){ imgBefore.src=imgAfter.src=u; imgBefore.style.display=imgAfter.style.display="block"; vidBefore.style.display=vidAfter.style.display="none"; }
-      else { vidBefore.src=vidAfter.src=u; vidBefore.style.display=vidAfter.style.display="block"; imgBefore.style.display=imgAfter.style.display="none"; vidBefore.play(); vidAfter.play(); }
-      statusText.innerText="Ready: "+f.name;
-    });
-    async function startEnhance(){
-      if(!selectedFile) return; enhanceBtn.disabled=true; downloadBtn.style.display="none";
-      const fidelity=document.getElementById("fidelitySlider").value, hdr=document.getElementById("chipHdr").classList.contains("active");
-      if(serverUrl.trim()){
-        try{
-          statusText.innerText="AI Server par 4K enhancement chal raha hai...";
-          const fd=new FormData(); fd.append("file",selectedFile); fd.append("scale",scale); fd.append("fidelity",fidelity); fd.append("hdr",hdr);
-          const res=await fetch(serverUrl.replace(/\/$/,"")+(mode==="photo"?"/enhance-photo":"/enhance-video"),{method:"POST",body:fd});
-          if(!res.ok) throw new Error("Server "+res.status);
-          const u=URL.createObjectURL(await res.blob());
-          if(mode==="photo"){ imgAfter.src=u; downloadBtn.download=`dios-4k-${Date.now()}.png`; }
-          else { vidAfter.src=u; vidAfter.play(); downloadBtn.download=`dios-60fps-${Date.now()}.mp4`; }
-          downloadBtn.href=u; downloadBtn.style.display="block"; statusText.innerText="✅ 4K AI Complete!"; enhanceBtn.disabled=false; return;
-        }catch(err){ statusText.innerText="Server error, local HD laga raha hoon..."; }
+
+  <!-- Main Buttons -->
+  <div class="actions">
+    <button class="btn-primary" id="enhanceBtn" onclick="runAiEnhance(false)" disabled>🚀 Enhance with DIOS AI</button>
+    <button class="btn-save" id="downloadBtn" onclick="downloadFinal()" disabled>⬇ Download Enhanced 4K</button>
+  </div>
+
+  <!-- AI Server Modal -->
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal">
+      <h3>⚙️ AI Server Setup</h3>
+      <p>Colab se mila hua <b>trycloudflare.com</b> link paste karo (aakhir wala <b>/</b> hata kar):</p>
+      <input type="url" id="serverUrlInput" placeholder="https://xxxx.trycloudflare.com">
+      <a class="btn-key" href="https://colab.research.google.com/drive/1-vB265DlsEZkmzM-SZd0OoSFp347vyLX#scrollTo=JuVHa0vD-8_v" target="_blank" rel="noopener">
+        🔑 Get Key (Open Colab)
+      </a>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeSettings()">Cancel</button>
+        <button class="btn-ok" onclick="saveSettings()">Save</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  let serverUrl = (localStorage.getItem("dios_enhancer_url") || "").replace(/\/+$/, "");
+  let selectedFile = null, baseImgUrl = "", currentAfterUrl = "";
+  let scale = 4, hdrOn = true, activeFilter = "none";
+
+  const statusText = document.getElementById("statusText");
+  const imgBefore = document.getElementById("imgBefore");
+  const imgAfter = document.getElementById("imgAfter");
+  const enhanceBtn = document.getElementById("enhanceBtn");
+  const downloadBtn = document.getElementById("downloadBtn");
+
+  function updateSrvBadge(){
+    const dot = document.getElementById("srvDot");
+    const lbl = document.getElementById("srvLabel");
+    if(serverUrl){ dot.classList.add("on"); lbl.textContent="AI Live"; }
+    else { dot.classList.remove("on"); lbl.textContent="Local HD"; }
+  }
+  updateSrvBadge();
+
+  function openSettings(){ document.getElementById("serverUrlInput").value = serverUrl; document.getElementById("settingsModal").style.display = "flex"; }
+  function closeSettings(){ document.getElementById("settingsModal").style.display = "none"; }
+  function saveSettings(){
+    serverUrl = document.getElementById("serverUrlInput").value.trim().replace(/\/+$/, "");
+    localStorage.setItem("dios_enhancer_url", serverUrl);
+    updateSrvBadge();
+    closeSettings();
+    statusText.textContent = serverUrl ? "✅ AI Server Saved!" : "Local HD active.";
+  }
+
+  function switchTab(id, el){
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    document.querySelectorAll(".pane").forEach(p=>p.classList.remove("active"));
+    el.classList.add("active");
+    document.getElementById("pane-"+id).classList.add("active");
+  }
+  function setScale(s){ scale=s; scale2.classList.toggle("active",s===2); scale4.classList.toggle("active",s===4); }
+  function toggleHdr(){ hdrOn=!hdrOn; hdrBtn.textContent = hdrOn ? "✨ Auto HDR Tone: ON" : "Auto HDR Tone: OFF"; hdrBtn.classList.toggle("active",hdrOn); }
+
+  document.getElementById("fileInput").addEventListener("change", e=>{
+    const f = e.target.files[0]; if(!f) return;
+    selectedFile = f;
+    baseImgUrl = URL.createObjectURL(f);
+    currentAfterUrl = baseImgUrl;
+    imgBefore.src = baseImgUrl;
+    imgAfter.src = baseImgUrl;
+    document.getElementById("placeholder").style.display = "none";
+    document.getElementById("compareWrap").style.display = "flex";
+    enhanceBtn.disabled = false;
+    downloadBtn.disabled = false;
+    statusText.textContent = "✅ Photo loaded! Enhance ya Edit karo.";
+    applyVisuals();
+  });
+
+  function applyVisuals(){
+    const b = brightness.value, c = contrast.value, s = saturate.value, w = warmth.value, sh = sharpness.value;
+    const boostC = Number(c) + Math.round(sh * 0.25);
+    const fStr = `brightness(${b}%) contrast(${boostC}%) saturate(${s}%) sepia(${w}%) ${activeFilter==='none'?'':activeFilter}`;
+    imgAfter.style.filter = fStr.trim();
+  }
+  function setFilter(f, el){
+    activeFilter = f;
+    el.parentElement.querySelectorAll(".pill").forEach(p=>p.classList.remove("active"));
+    el.classList.add("active");
+    applyVisuals();
+  }
+
+  // Before/After Slider
+  const stage = document.getElementById("stage");
+  function moveSlider(clientX){
+    const r = stage.getBoundingClientRect();
+    let pct = ((clientX - r.left) / r.width) * 100;
+    pct = Math.max(0, Math.min(100, pct));
+    document.getElementById("afterLayer").style.clipPath = `inset(0 0 0 ${pct}%)`;
+    document.getElementById("sliderLine").style.left = pct + "%";
+    document.getElementById("sliderKnob").style.left = pct + "%";
+  }
+  stage.addEventListener("touchmove", e=>moveSlider(e.touches[0].clientX), {passive:true});
+  stage.addEventListener("mousemove", e=>{ if(e.buttons===1) moveSlider(e.clientX); });
+  stage.addEventListener("click", e=>moveSlider(e.clientX));
+
+  // Crop / Rotate / Flip (Client-side instant)
+  function editViaCanvas(fn){
+    if(!currentAfterUrl) return;
+    const im = new Image(); im.crossOrigin="anonymous";
+    im.onload = ()=>{
+      const c = document.createElement("canvas");
+      fn(im, c);
+      c.toBlob(blob=>{
+        selectedFile = new File([blob], "dios-edit.png", {type:"image/png"});
+        currentAfterUrl = URL.createObjectURL(blob);
+        imgAfter.src = currentAfterUrl;
+        statusText.textContent = "✅ Edit Applied!";
+      }, "image/png");
+    };
+    im.src = currentAfterUrl;
+  }
+  function applyCrop(ratio){
+    editViaCanvas((im, c)=>{
+      let w=im.width, h=im.height, sx=0, sy=0;
+      if(ratio>0){
+        if(w/h > ratio){ const nw=h*ratio; sx=(w-nw)/2; w=nw; }
+        else { const nh=w/ratio; sy=(h-nh)/2; h=nh; }
       }
-      if(mode==="photo"){
-        const img=new Image();
-        img.onload=()=>{
-          const c=document.createElement("canvas"), f=scale===4?2:1.5;
-          c.width=Math.round(img.width*f); c.height=Math.round(img.height*f);
-          const ctx=c.getContext("2d"); ctx.imageSmoothingQuality="high";
-          ctx.filter=hdr?"contrast(1.14) saturate(1.18) brightness(1.04)":"contrast(1.08) saturate(1.08)";
-          ctx.drawImage(img,0,0,c.width,c.height);
-          const u=c.toDataURL("image/png",1.0); imgAfter.src=downloadBtn.href=u;
-          downloadBtn.download=`dios-hd-${Date.now()}.png`; downloadBtn.style.display="block";
-          statusText.innerText="✅ Local HD Ready!"; enhanceBtn.disabled=false;
-        };
-        img.src=URL.createObjectURL(selectedFile);
-      } else { vidAfter.style.filter="contrast(1.15) saturate(1.2) brightness(1.04)"; statusText.innerText="✅ Live HD Preview Applied!"; enhanceBtn.disabled=false; }
+      c.width=Math.round(w); c.height=Math.round(h);
+      c.getContext("2d").drawImage(im, sx, sy, w, h, 0, 0, c.width, c.height);
+    });
+  }
+  function rotateImg(){
+    editViaCanvas((im, c)=>{
+      c.width=im.height; c.height=im.width;
+      const ctx=c.getContext("2d"); ctx.translate(c.width/2, c.height/2); ctx.rotate(Math.PI/2);
+      ctx.drawImage(im, -im.width/2, -im.height/2);
+    });
+  }
+  function flipImg(){
+    editViaCanvas((im, c)=>{
+      c.width=im.width; c.height=im.height;
+      const ctx=c.getContext("2d"); ctx.translate(c.width,0); ctx.scale(-1,1);
+      ctx.drawImage(im,0,0);
+    });
+  }
+
+  // AI Server Enhance
+  async function runAiEnhance(isDeblur){
+    if(!selectedFile) return;
+    if(!serverUrl){ openSettings(); statusText.textContent="Pehle AI Server URL daalo ya Get Key dabao!"; return; }
+    enhanceBtn.disabled = true;
+    statusText.textContent = isDeblur ? "⏳ T4 GPU Blur Remove chal raha hai..." : `⏳ T4 GPU ${scale}x Enhance chal raha hai...`;
+    try {
+      const fd = new FormData();
+      fd.append("file", selectedFile);
+      fd.append("scale", isDeblur ? 2 : scale);
+      fd.append("fidelity", isDeblur ? 0.55 : document.getElementById("fidelity").value);
+      fd.append("hdr", hdrOn ? "true" : "false");
+      const res = await fetch(serverUrl + "/enhance-photo", { method:"POST", body:fd });
+      if(!res.ok) throw new Error("Server error " + res.status);
+      const blob = await res.blob();
+      currentAfterUrl = URL.createObjectURL(blob);
+      imgAfter.src = currentAfterUrl;
+      statusText.textContent = isDeblur ? "✅ AI Blur Removed!" : `✅ ${scale}x AI Enhanced Ready!`;
+    } catch(err){
+      statusText.textContent = "⚠️ Server offline — Get Key se Colab start karo.";
+    } finally {
+      enhanceBtn.disabled = false;
     }
-    function openSettings(){ document.getElementById("serverUrlInput").value=serverUrl; document.getElementById("settingsModal").style.display="flex"; }
-    function saveSettings(){ serverUrl=document.getElementById("serverUrlInput").value.trim(); localStorage.setItem("dios_enhancer_url",serverUrl); document.getElementById("settingsModal").style.display="none"; statusText.innerText=serverUrl?"✅ AI Server Saved!":"Local HD active."; }
-  </script>
+  }
+
+  // Download with edits baked in
+  function downloadFinal(){
+    if(!currentAfterUrl) return;
+    const im = new Image(); im.crossOrigin="anonymous";
+    im.onload = ()=>{
+      const c = document.createElement("canvas"); c.width=im.width; c.height=im.height;
+      const ctx = c.getContext("2d");
+      ctx.filter = imgAfter.style.filter || "none";
+      ctx.drawImage(im,0,0);
+      const a = document.createElement("a");
+      a.download = "DIOS-Studio-4K.png";
+      a.href = c.toDataURL("image/png");
+      a.click();
+      statusText.textContent = "✅ Downloaded!";
+    };
+    im.src = currentAfterUrl;
+  }
+</script>
 </body>
 </html>
