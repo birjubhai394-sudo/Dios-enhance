@@ -309,23 +309,23 @@
     <!-- PICSART 4-COLUMN TOOLS GRID -->
     <div class="ed-tools-grid" id="edToolsGrid">
       <button class="tg-item" onclick="closeToolsGrid();pushHist();cropSquare()"><span class="tg-ico">⊞</span><span>Crop</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Free Crop coming soon')"><span class="tg-ico">✂️</span><span>Free Crop</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgFreeCrop()"><span class="tg-ico">✂️</span><span>Free Crop</span></button>
       <button class="tg-item" onclick="closeToolsGrid();setEdShape('24px')"><span class="tg-ico">△</span><span>Shape Crop</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Dispersion coming soon')"><span class="tg-ico">✦</span><span>Dispersion</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Clone coming soon')"><span class="tg-ico">⚯</span><span>Clone</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('AI Replace coming soon')"><span class="tg-ico">🪄</span><span>AI Replace</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Stretch coming soon')"><span class="tg-ico">▦</span><span>Stretch</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Motion coming soon')"><span class="tg-ico">◎</span><span>Motion</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Selection coming soon')"><span class="tg-ico">⬚</span><span>Selection</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgDispersion()"><span class="tg-ico">✦</span><span>Dispersion</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgClone()"><span class="tg-ico">⚯</span><span>Clone</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgApplyFilter('invert(1) contrast(1.1)','Colour Pop Invert!')"><span class="tg-ico">🪄</span><span>AI Replace</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgStretch()"><span class="tg-ico">▦</span><span>Stretch</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgMotion()"><span class="tg-ico">◎</span><span>Motion</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgVignette()"><span class="tg-ico">⬚</span><span>Selection</span></button>
       <button class="tg-item" onclick="closeToolsGrid();applyEdFx('contrast(1.18) saturate(1.15)')"><span class="tg-ico">📈</span><span>Curves</span></button>
       <button class="tg-item" onclick="closeToolsGrid();applyEdFx('brightness(1.08) contrast(1.12)')"><span class="tg-ico">🎚️</span><span>Adjust</span></button>
       <button class="tg-item" onclick="closeToolsGrid();applyEdFx('contrast(1.2) saturate(1.25)')"><span class="tg-ico">☀️</span><span>Enhance</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Tilt Shift coming soon')"><span class="tg-ico">💧</span><span>Tilt Shift</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Perspective coming soon')"><span class="tg-ico">◰</span><span>Perspective</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgApplyFilter('blur(2px) contrast(1.15)','Soft Blur!')"><span class="tg-ico">💧</span><span>Tilt Shift</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgMirror()"><span class="tg-ico">◰</span><span>Perspective</span></button>
       <button class="tg-item" onclick="closeToolsGrid();fitEdRatio(1,1,'#000')"><span class="tg-ico">⤢</span><span>Resize</span></button>
       <button class="tg-item" onclick="closeToolsGrid();pushHist();rotatePhoto()"><span class="tg-ico">↻</span><span>Flip/Rotate</span></button>
       <button class="tg-item" onclick="closeToolsGrid();runAiEnhance()"><span class="tg-pro">PRO</span><span class="tg-ico">✨</span><span>AI Enhance</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('AI Expand coming soon')"><span class="tg-pro">AI</span><span class="tg-ico">⤢</span><span>AI Expand</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgExpand()"><span class="tg-pro">AI</span><span class="tg-ico">⤢</span><span>AI Expand</span></button>
     </div>
 
     <!-- Bottom Horizontal Tool Slider -->
