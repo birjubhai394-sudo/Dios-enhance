@@ -4722,141 +4722,77 @@
 </script>
 
 
+
+
+
+
+
+
+<div id="diosDlToast" style="position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#181822;color:#fff;border:1px solid #9353f5;padding:9px 16px;border-radius:99px;font-size:12px;font-weight:700;z-index:999999;display:none;white-space:nowrap;"></div>
 <script id="diosDownloadShareFixJS">
   (function(){
-    function getActiveImageElement() {
-      const im = document.getElementById('photoImg');
-      if (im && im.src && im.offsetParent !== null) return im;
-      const cv = document.querySelector('canvas');
-      if (cv && cv.offsetParent !== null) return cv;
-      return im;
+    function showToast(msg) {
+      const t = document.getElementById('diosDlToast');
+      if (!t) return;
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 2200);
     }
 
-    async function getImageBlob() {
-      const el = getActiveImageElement();
-      if (!el) return null;
-
-      if (el.tagName === 'CANVAS') {
-        return new Promise(res => el.toBlob(res, 'image/png', 1.0));
+    function getPhotoDataUrl() {
+      const img = document.getElementById('photoImg');
+      if (!img || !img.src) return null;
+      try {
+        const c = document.createElement('canvas');
+        const w = img.naturalWidth || img.width || 1080;
+        const h = img.naturalHeight || img.height || 1080;
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        return c.toDataURL('image/png', 1.0);
+      } catch (e) {
+        return img.src;
       }
-
-      // Draw img to canvas for reliable export
-      const c = document.createElement('canvas');
-      const w = el.naturalWidth || el.width || 1080;
-      const h = el.naturalHeight || el.height || 1080;
-      c.width = w;
-      c.height = h;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(el, 0, 0, w, h);
-      return new Promise(res => c.toBlob(res, 'image/png', 1.0));
     }
 
-    async function doDownload() {
-      const blob = await getImageBlob();
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'DIOS-Studio-' + Date.now() + '.png';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
+    function savePhoto() {
+      const url = getPhotoDataUrl();
+      if (!url) { showToast('No photo found'); return; }
+      const name = 'DIOS-Studio-' + Date.now() + '.png';
+      try {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
         a.remove();
-        URL.revokeObjectURL(url);
-      }, 300);
-    }
-
-    async function doShare() {
-      const blob = await getImageBlob();
-      if (!blob) return;
-      const file = new File([blob], 'DIOS-Studio-' + Date.now() + '.png', { type: 'image/png' });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: 'DIOS Studio Edit'
-          });
-          return;
-        } catch (err) {
-          // User cancelled share or WebView blocked it
-        }
+        showToast('Saved: ' + name);
+      } catch (e) {
+        window.open(url, '_blank');
+        showToast('Opening image to save...');
       }
-      // Fallback: download image if WebView share API is unavailable
-      doDownload();
-    }
-
-    // Intercept clicks on Download & Share icon buttons at the top-right
-    document.addEventListener('click', function(e) {
-      const btn = e.target.closest('button, [role="button"], .icon-btn');
-      if (!btn) return;
-      if (btn.closest('#diosVertZoomWrap, #diosProgOverlay')) return;
-
-      const label = (
-        (btn.getAttribute('aria-label') || '') + ' ' +
-        (btn.getAttribute('title') || '') + ' ' +
-        (btn.id || '') + ' ' +
-        (btn.className || '') + ' ' +
-        (btn.innerText || '')
-      ).toLowerCase();
-
-      const rect = btn.getBoundingClientRect();
-      const isTopRight = rect.top < 110 && rect.right > window.innerWidth * 0.55;
-
-      // Match by keyword or top-right icon position
-      if (label.includes('download') || label.includes('save') || label.includes('export') || (isTopRight && rect.left < window.innerWidth * 0.82 && !label.includes('share'))) {
-        if (label.includes('download') || label.includes('save') || label.includes('export') || btn.querySelector('svg')) {
-          e.preventDefault();
-          doDownload();
-          return;
-        }
-      }
-
-      if (label.includes('share') || (isTopRight && rect.left >= window.innerWidth * 0.82 && btn.querySelector('svg'))) {
-        e.preventDefault();
-        doShare();
-        return;
-      }
-    }, true);
-  })();
-</script>
-
-
-<script id="diosDlDebugJS">
-  (function(){
-    function pop(msg) {
-      let el = document.getElementById('diosDbgBox');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'diosDbgBox';
-        el.style.cssText = 'position:fixed;top:60px;left:10px;right:10px;background:#000e;color:#0f0;font:11px monospace;padding:8px;border:1px solid #0f0;border-radius:8px;z-index:9999999;word-break:break-all;pointer-events:none;';
-        document.body.appendChild(el);
-      }
-      el.textContent = msg;
     }
 
     window.addEventListener('click', function(e) {
-      const btn = e.target.closest('button, [role="button"], .icon-btn, a');
-      if (!btn) {
-        pop('CLICK: ' + e.target.tagName + ' | id=' + (e.target.id||'-'));
-        return;
-      }
+      const btn = e.target.closest('button.ed-circle, .ed-circle');
+      if (!btn) return;
       const r = btn.getBoundingClientRect();
-      pop(
-        'BTN: ' + (btn.innerText||'icon').trim().slice(0,18) +
-        ' | id=' + (btn.id||'-') +
-        ' | cls=' + String(btn.className||'').slice(0,22) +
-        ' | top=' + Math.round(r.top) +
-        ' | left=' + Math.round(r.left) +
-        ' | navShare=' + (!!navigator.share) +
-        ' | img=' + (!!document.getElementById('photoImg')) +
-        ' | cv=' + (!!document.querySelector('canvas'))
-      );
-    }, true);
+      // Only target top-right Download & Share circles
+      if (r.top > 80 || r.left < 180) return;
 
-    window.addEventListener('error', function(e) {
-      pop('JS ERROR: ' + (e.message || 'unknown'));
-    });
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      if (r.left >= 290) {
+        // Share button (far right)
+        showToast('Saving photo to share...');
+        savePhoto();
+      } else {
+        // Download button
+        savePhoto();
+      }
+    }, true);
   })();
 </script>
 
