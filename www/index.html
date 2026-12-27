@@ -181,6 +181,21 @@
     z-index: 9990 !important;
   }
 </style>
+
+<style id="diosStageClipCSS">
+  .ed-stage, #photoWrap {
+    overflow: hidden !important;
+    z-index: 10 !important;
+    isolation: isolate;
+  }
+  .ed-drawer, .ed-sheet, .ed-panel, .ed-bottom, .ed-tabs,
+  [id*="drawer" i], [class*="drawer" i], [class*="sheet" i] {
+    position: relative;
+    z-index: 999 !important;
+    touch-action: pan-x pan-y !important;
+  }
+</style>
+
 </head>
 <body>
 
@@ -4758,7 +4773,18 @@
     function isEditor(el) {
       const im = getImg();
       if (!im) return false;
-      if (el.closest('button, .ed-circle, .ed-chip, input, #diosDlToast')) return false;
+      if (el.closest('button, .ed-circle, .ed-chip, input, #diosDlToast, .ed-drawer, .ed-sheet, .ed-panel, .ed-bar, .ed-bottom, .ed-tabs, .fx-strip, .filter-strip, [id*="drawer" i], [id*="panel" i], [id*="strip" i], [class*="drawer" i], [class*="bottom" i], [class*="sheet" i], [class*="strip" i], [class*="tabs" i]')) {
+        return false;
+      }
+      // Also ignore any touch in the bottom 36% of the screen where filter bar sits
+      const stage = im.closest('.ed-stage, #photoWrap');
+      if (stage) {
+        const rect = stage.getBoundingClientRect();
+        if (window.event && window.event.touches && window.event.touches[0]) {
+          const ty = window.event.touches[0].clientY;
+          if (ty > rect.bottom) return false;
+        }
+      }
       return im.contains(el) || (im.parentElement && im.parentElement.contains(el));
     }
 
