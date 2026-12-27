@@ -3971,5 +3971,33 @@
   }
 </script>
 
+
+<style id="diosNoKeyModalCSS">
+  #aiKeyModal { display: none !important; opacity: 0 !important; pointer-events: none !important; }
+</style>
+<script id="diosNoKeyAutoEnhanceJS">
+  (function(){
+    // Auto-intercept any attempt to open the old API Key modal
+    new MutationObserver(() => {
+      const m = document.getElementById('aiKeyModal');
+      if (m) {
+        m.remove();
+        const img = document.getElementById('photoImg');
+        if (img && img.src && window.diosEnhanceFallback) {
+          if (typeof setEdStatus === 'function') setEdStatus('Enhancing...');
+          window.diosEnhanceFallback(img.src, (st) => {
+            if (typeof setEdStatus === 'function') setEdStatus(st);
+          }).then(res => {
+            if (res && res.src) {
+              img.src = res.src;
+              if (typeof setEdStatus === 'function') setEdStatus('Enhanced (' + res.mode + ')');
+            }
+          });
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+
 </body>
 </html>
