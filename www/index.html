@@ -3912,5 +3912,64 @@
 
 
 
+
+<script id="diosEnhanceFallbackJS">
+  window.diosEnhanceFallback = async function(imageSrc, onStatus) {
+    const endpoints = [
+      { name: "HD AI (CodeFormer)", url: "YOUR_SPACE_1_API_URL", timeout: 10000 },
+      { name: "Backup AI (GFPGAN)", url: "YOUR_SPACE_2_API_URL", timeout: 10000 },
+      { name: "Fast Upscale",       url: "YOUR_SPACE_3_API_URL", timeout: 8000 }
+    ];
+
+    for (const ep of endpoints) {
+      if (!ep.url || ep.url.startsWith("YOUR_")) continue;
+      try {
+        if (onStatus) onStatus("Trying " + ep.name + "...");
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), ep.timeout);
+        const res = await fetch(ep.url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: [imageSrc] }),
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (res.ok) {
+          const json = await res.json();
+          const outImg = json && json.data && json.data[0];
+          if (outImg) {
+            if (onStatus) onStatus("Enhanced with " + ep.name);
+            return { src: outImg, mode: ep.name };
+          }
+        }
+      } catch (err) {
+        console.warn(ep.name + " failed, switching to next...");
+      }
+    }
+
+    if (onStatus) onStatus("Servers busy — using Local Enhance...");
+    const localSrc = await runLocalEnhance(imageSrc);
+    return { src: localSrc, mode: "Local Agent" };
+  };
+
+  function runLocalEnhance(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        const ctx = c.getContext("2d");
+        ctx.filter = "contrast(1.08) saturate(1.12) brightness(1.03)";
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/png"));
+      };
+      img.onerror = () => resolve(src);
+      img.src = src;
+    });
+  }
+</script>
+
 </body>
 </html>
