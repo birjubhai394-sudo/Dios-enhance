@@ -4690,5 +4690,36 @@
   })();
 </script>
 
+
+<style id="diosHideYellowStatusCSS">
+  #edStatus, .ed-status, .status-bar, #statusToast, .dios-status-pill {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+</style>
+<script id="diosHideYellowStatusJS">
+  (function(){
+    // Silence setEdStatus so no yellow status text pops up anywhere
+    window.setEdStatus = function() {};
+
+    // Also hide any element showing those yellow debug strings
+    const badWords = ['local agent', 'select moody', 'moody', 'key cleared'];
+    function hideYellowGarbage() {
+      document.querySelectorAll('div, span, p').forEach(el => {
+        if (el.children.length > 0) return;
+        const txt = (el.textContent || '').trim().toLowerCase();
+        if (!txt || txt.length > 40) return;
+        if (badWords.some(w => txt.includes(w))) {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+    }
+    setInterval(hideYellowGarbage, 300);
+    hideYellowGarbage();
+  })();
+</script>
+
 </body>
 </html>
