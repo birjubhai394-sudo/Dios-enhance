@@ -3840,21 +3840,40 @@
 </script>
 
 
-<style id="diosPhotoStickCSS">
-  /* Force image container to sit cleanly right above any open drawer with ZERO gap */
+
+
+
+
+<style id="diosExactLayoutCSS">
+  /* 1. Remove extra empty space inside & below bottom drawer (Shape, Border, Effects, Retouch) */
+  #edDrawer {
+    padding: 10px 14px 10px 14px !important;
+    margin-bottom: 0 !important;
+  }
+  #edDrawerContent {
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
+  }
+  #diosFxActionBar {
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* 2. Keep photo cleanly in the upper area — never touching or hiding behind the drawer */
   .ed-canvas, .canvas-wrap, .photo-wrap, #photoWrap, .ed-stage {
     transform: none !important;
     display: flex !important;
     flex-direction: column !important;
-    justify-content: flex-end !important;
+    justify-content: flex-start !important;
     align-items: center !important;
+    padding-top: 8px !important;
+    padding-bottom: 12px !important;
     overflow: hidden !important;
     box-sizing: border-box !important;
   }
   #photoImg {
     transform: none !important;
     max-width: 100% !important;
-    max-height: 100% !important;
     width: auto !important;
     height: auto !important;
     object-fit: contain !important;
@@ -3862,44 +3881,42 @@
     display: block !important;
   }
 </style>
-<script id="diosPhotoStickJS">
-  /* DYNAMICALLY STICK PHOTO RIGHT ON TOP OF THE OPEN BOTTOM DRAWER */
+<script id="diosExactLayoutJS">
   (function(){
-    function syncPhotoAboveDrawer(){
+    function fitPhotoInUpperSpace(){
       const im = document.getElementById('photoImg');
       if(!im) return;
       const wrap = im.parentElement;
       const dr = document.getElementById('edDrawer');
+      const topBar = document.querySelector('.ed-top, .top-bar, header');
       const bottomBar = document.querySelector('.ed-bottom, .bottom-bar, nav');
 
-      // Reset any old transform so photo never flies up and gets cropped
-      im.style.transform = 'none';
-      if(wrap) wrap.style.transform = 'none';
+      const topH = topBar ? topBar.getBoundingClientRect().bottom : 60;
+      let bottomEdge = window.innerHeight;
 
-      let reserveBottom = 0;
       if(dr && dr.classList.contains('show')){
-        const drRect = dr.getBoundingClientRect();
-        // Distance from bottom of viewport to top edge of open drawer
-        reserveBottom = Math.max(0, window.innerHeight - drRect.top);
+        // Pull drawer tight to sit right on top of the bottom bar with zero dead space
+        if(bottomBar){
+          const bH = Math.max(0, window.innerHeight - bottomBar.getBoundingClientRect().top);
+          dr.style.bottom = bH + 'px';
+        }
+        bottomEdge = dr.getBoundingClientRect().top;
       } else if(bottomBar){
-        const bRect = bottomBar.getBoundingClientRect();
-        reserveBottom = Math.max(0, window.innerHeight - bRect.top);
+        bottomEdge = bottomBar.getBoundingClientRect().top;
       }
 
-      const topBar = document.querySelector('.ed-top, .top-bar, header');
-      const topH = topBar ? topBar.getBoundingClientRect().bottom : 60;
-      const availH = Math.max(120, window.innerHeight - topH - reserveBottom - 4);
-
+      // Leave a clean 14px breathing gap above the open drawer so photo never touches it
+      const availH = Math.max(120, bottomEdge - topH - 22);
       if(wrap){
-        wrap.style.paddingBottom = '4px';
-        wrap.style.justifyContent = (dr && dr.classList.contains('show')) ? 'flex-end' : 'center';
+        wrap.style.justifyContent = (dr && dr.classList.contains('show')) ? 'flex-start' : 'center';
+        wrap.style.paddingTop = (dr && dr.classList.contains('show')) ? '8px' : '0px';
       }
       im.style.maxHeight = availH + 'px';
     }
 
-    syncPhotoAboveDrawer();
-    setInterval(syncPhotoAboveDrawer, 150);
-    window.addEventListener('resize', syncPhotoAboveDrawer);
+    fitPhotoInUpperSpace();
+    setInterval(fitPhotoInUpperSpace, 150);
+    window.addEventListener('resize', fitPhotoInUpperSpace);
   })();
 </script>
 
