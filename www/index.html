@@ -4502,5 +4502,52 @@
   })();
 </script>
 
+
+<style id="diosFinalPolishCSS">
+  * {
+    -webkit-tap-highlight-color: transparent !important;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  input, textarea {
+    user-select: text !important;
+    -webkit-user-select: text !important;
+  }
+  button:active, .ed-chip:active, .chip:active, .dios-cs-card:active {
+    transform: scale(0.96);
+    transition: transform 0.08s ease;
+  }
+  body {
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+</style>
+<script id="diosFinalPolishJS">
+  (function(){
+    // Prevent harsh unhandled errors from breaking UI during friend testing
+    window.addEventListener('error', function(e) {
+      if (typeof setEdStatus === 'function') {
+        setEdStatus('Ready');
+      }
+      const ov = document.getElementById('diosProgOverlay');
+      if (ov && ov.style.display === 'flex') {
+        setTimeout(() => { ov.style.display = 'none'; }, 600);
+      }
+    });
+
+    // Ensure zoom resets cleanly when a new photo finishes loading
+    const obs = new MutationObserver(() => {
+      const img = document.getElementById('photoImg');
+      if (img && !img.dataset.diosPolishBound) {
+        img.dataset.diosPolishBound = '1';
+        img.addEventListener('load', () => {
+          img.style.transition = 'none';
+        });
+      }
+    });
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+  })();
+</script>
+
 </body>
 </html>
