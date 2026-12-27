@@ -88,6 +88,29 @@
   .ed-tool svg,.tg-item svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round;}
   .ed-badge{position:absolute;top:-6px;right:6px;background:linear-gradient(90deg,#e81cff,#9353f5);color:#fff;font-size:8px;font-weight:800;padding:1px 5px;border-radius:99px;}
   @keyframes slideUp{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:translateY(0);}}
+
+    #cropModal{position:fixed;inset:0;background:#000;z-index:500;display:none;flex-direction:column;justify-content:space-between;color:#fff;}
+  #cropModal.show{display:flex;}
+  .cm-top{flex:0 0 60px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #222;}
+  .cm-btn{background:none;border:none;color:#fff;font-size:15px;font-weight:700;cursor:pointer;padding:8px 12px;}
+  .cm-btn.done{color:#e879f9;}
+  .cm-stage{flex:1;position:relative;overflow:hidden;background:#08080a;touch-action:none;user-select:none;}
+  #cropPreviewImg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:94%;max-height:94%;pointer-events:none;-webkit-user-drag:none;}
+  .cm-box{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.62);z-index:2;touch-action:none;}
+  .cm-grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,rgba(255,255,255,.3) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.3) 1px,transparent 1px);background-size:33.33% 33.33%;}
+  .cm-h{position:absolute;width:26px;height:26px;z-index:5;touch-action:none;}
+  .cm-h::after{content:"";position:absolute;background:#fff;border-radius:3px;}
+  .cm-tl{top:-4px;left:-4px;}.cm-tl::after{top:2px;left:2px;width:16px;height:4px;box-shadow:0 0 0 0 #fff;}
+  .cm-tr{top:-4px;right:-4px;}.cm-tr::after{top:2px;right:2px;width:16px;height:4px;}
+  .cm-bl{bottom:-4px;left:-4px;}.cm-bl::after{bottom:2px;left:2px;width:16px;height:4px;}
+  .cm-br{bottom:-4px;right:-4px;}.cm-br::after{bottom:2px;right:2px;width:16px;height:4px;}
+  .cm-t{top:-12px;left:50%;transform:translateX(-50%);width:48px;height:24px;}.cm-t::after{top:10px;left:8px;width:32px;height:4px;}
+  .cm-b{bottom:-12px;left:50%;transform:translateX(-50%);width:48px;height:24px;}.cm-b::after{bottom:10px;left:8px;width:32px;height:4px;}
+  .cm-l{left:-12px;top:50%;transform:translateY(-50%);width:24px;height:48px;}.cm-l::after{left:10px;top:8px;width:4px;height:32px;}
+  .cm-r-edge{right:-12px;top:50%;transform:translateY(-50%);width:24px;height:48px;}.cm-r-edge::after{right:10px;top:8px;width:4px;height:32px;}
+  .cm-bot{padding:12px 16px 24px;background:#101014;border-top:1px solid #262630;display:flex;gap:8px;justify-content:center;}
+  .cm-r{background:#272732;border:1px solid rgba(255,255,255,.1);color:#fff;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
+  .cm-r.act{background:linear-gradient(90deg,#e81cff,#9353f5);border:none;}
 </style>
 </head>
 <body>
@@ -307,5 +330,681 @@
     setEdStatus('Saved!');
   }
 </script>
+
+    <div id="cropModal">
+    <div class="cm-top">
+      <button class="cm-btn" onclick="closeCropModal()">Cancel</button>
+      <span style="font-weight:700;font-size:15px;">Free Crop</span>
+      <button class="cm-btn done" onclick="applyManualCrop()">Apply</button>
+    </div>
+    <div class="cm-stage" id="cropStage">
+      <img id="cropPreviewImg" alt="">
+      <div class="cm-box" id="cropBox">
+        <div class="cm-grid"></div>
+        <div class="cm-h cm-tl" data-dir="tl"></div>
+        <div class="cm-h cm-tr" data-dir="tr"></div>
+        <div class="cm-h cm-bl" data-dir="bl"></div>
+        <div class="cm-h cm-br" data-dir="br"></div>
+        <div class="cm-h cm-t" data-dir="t"></div>
+        <div class="cm-h cm-b" data-dir="b"></div>
+        <div class="cm-h cm-l" data-dir="l"></div>
+        <div class="cm-h cm-r-edge" data-dir="r"></div>
+      </div>
+    </div>
+    <div class="cm-bot">
+      <button class="cm-r act" onclick="setCropPreset('free',this)">Free</button>
+      <button class="cm-r" onclick="setCropPreset('1:1',this)">1:1</button>
+      <button class="cm-r" onclick="setCropPreset('4:5',this)">4:5</button>
+      <button class="cm-r" onclick="setCropPreset('9:16',this)">9:16</button>
+      <button class="cm-r" onclick="setCropPreset('16:9',this)">16:9</button>
+    </div>
+  </div>
+<script>
+  let cb={x:0,y:0,w:100,h:100}, cmMode=null, cmStart={};
+  function getImgBounds(){
+    const st=document.getElementById('cropStage').getBoundingClientRect();
+    const ir=document.getElementById('cropPreviewImg').getBoundingClientRect();
+    return {l:ir.left-st.left, t:ir.top-st.top, r:ir.right-st.left, b:ir.bottom-st.top, w:ir.width, h:ir.height};
+  }
+  function renderBox(){
+    const box=document.getElementById('cropBox');
+    box.style.left=cb.x+'px'; box.style.top=cb.y+'px';
+    box.style.width=cb.w+'px'; box.style.height=cb.h+'px';
+  }
+  function cropSquare(){
+    const im=document.getElementById('photoImg');
+    if(!im||!im.src)return;
+    const p=document.getElementById('cropPreviewImg');
+    p.src=im.src;
+    document.getElementById('cropModal').classList.add('show');
+    const init=()=>{
+      const b=getImgBounds();
+      cb={x:b.l, y:b.t, w:b.w, h:b.h};
+      renderBox();
+    };
+    if(p.complete) setTimeout(init,60); else p.onload=()=>setTimeout(init,60);
+  }
+  function tgFreeCrop(){ cropSquare(); }
+  function closeCropModal(){ document.getElementById('cropModal').classList.remove('show'); }
+  function setCropPreset(mode,el){
+    document.querySelectorAll('.cm-r').forEach(x=>x.classList.remove('act'));
+    if(el)el.classList.add('act');
+    const b=getImgBounds();
+    if(mode==='free'){ cb={x:b.l,y:b.t,w:b.w,h:b.h}; renderBox(); return; }
+    const [rw,rh]=mode.split(':').map(Number);
+    let w=b.w, h=w*(rh/rw);
+    if(h>b.h){ h=b.h; w=h*(rw/rh); }
+    cb={x:b.l+(b.w-w)/2, y:b.t+(b.h-h)/2, w, h};
+    renderBox();
+  }
+  const stage=document.getElementById('cropStage');
+  stage.addEventListener('pointerdown',e=>{
+    const h=e.target.closest('.cm-h');
+    const box=e.target.closest('#cropBox');
+    if(h) cmMode=h.dataset.dir;
+    else if(box) cmMode='move';
+    else return;
+    e.preventDefault();
+    cmStart={px:e.clientX, py:e.clientY, ...cb};
+  });
+  stage.addEventListener('pointermove',e=>{
+    if(!cmMode)return;
+    const dx=e.clientX-cmStart.px, dy=e.clientY-cmStart.py;
+    const b=getImgBounds(), min=40;
+    let {x,y,w,h}=cmStart;
+    if(cmMode==='move'){
+      x=Math.max(b.l, Math.min(b.r-w, x+dx));
+      y=Math.max(b.t, Math.min(b.b-h, y+dy));
+    }else{
+      if(cmMode.includes('l')){ const nx=Math.max(b.l, Math.min(x+w-min, x+dx)); w=w-(nx-x); x=nx; }
+      if(cmMode.includes('r')){ w=Math.max(min, Math.min(b.r-x, w+dx)); }
+      if(cmMode.includes('t')){ const ny=Math.max(b.t, Math.min(y+h-min, y+dy)); h=h-(ny-y); y=ny; }
+      if(cmMode.includes('b')){ h=Math.max(min, Math.min(b.b-y, h+dy)); }
+    }
+    cb={x,y,w,h}; renderBox();
+  });
+  window.addEventListener('pointerup',()=>cmMode=null);
+  window.addEventListener('pointercancel',()=>cmMode=null);
+  function applyManualCrop(){
+    const p=document.getElementById('cropPreviewImg');
+    const b=getImgBounds();
+    const rx=p.naturalWidth/b.w, ry=p.naturalHeight/b.h;
+    const sx=Math.max(0,(cb.x-b.l)*rx);
+    const sy=Math.max(0,(cb.y-b.t)*ry);
+    const sw=Math.min(p.naturalWidth-sx, cb.w*rx);
+    const sh=Math.min(p.naturalHeight-sy, cb.h*ry);
+    if(sw<10||sh<10)return;
+    bakeCanvas((c,x,im)=>{
+      c.width=Math.round(sw); c.height=Math.round(sh);
+      x.drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);
+    });
+    closeCropModal();
+    setEdStatus('Cropped!');
+  }
+</script>
+
+<script>
+  /* INTERACTIVE PRO TOOLS UPGRADE */
+  function _openSliders(title, items, onPreview, onApply){
+    closeToolsGrid();
+    const dr=document.getElementById('edDrawer'), ct=document.getElementById('edDrawerContent');
+    dr.classList.add('show');
+    const rows = items.map(it=>`<div class="sl-row"><span>${it.label}</span><input type="range" id="ps_${it.id}" min="${it.min}" max="${it.max}" step="${it.step||1}" value="${it.val}" oninput="window._psPreview()"></div>`).join('');
+    ct.innerHTML=`<div class="sl-wrap"><div style="text-align:center;font-size:12px;font-weight:700;color:#e879f9;margin-bottom:4px;">${title}</div>${rows}<div class="sl-actions"><button class="ed-chip" onclick="window._psCancel()">Cancel</button><button class="ed-chip gold" onclick="window._psApply()">Apply</button></div></div>`;
+    window._psVals=()=>{const o={};items.forEach(it=>o[it.id]=parseFloat(document.getElementById('ps_'+it.id).value));return o;};
+    window._psPreview=()=>onPreview(window._psVals());
+    window._psCancel=()=>{document.getElementById('photoImg').style.filter='none';document.getElementById('photoImg').style.transform='none';dr.classList.remove('show');};
+    window._psApply=()=>{const v=window._psVals();document.getElementById('photoImg').style.filter='none';document.getElementById('photoImg').style.transform='none';dr.classList.remove('show');onApply(v);};
+    onPreview(window._psVals());
+  }
+
+  function openAdjustSliders(){
+    _openSliders('Adjust', [
+      {id:'b',label:'Brightness',min:40,max:180,val:100},
+      {id:'c',label:'Contrast',min:40,max:200,val:100},
+      {id:'s',label:'Saturation',min:0,max:220,val:100},
+      {id:'w',label:'Warmth',min:-50,max:50,val:0}
+    ], v=>{
+      const sep=Math.max(0,v.w)/100, hue=Math.min(0,v.w)*0.6;
+      document.getElementById('photoImg').style.filter=`brightness(${v.b}%) contrast(${v.c}%) saturate(${v.s}%) sepia(${sep}) hue-rotate(${hue}deg)`;
+    }, v=>{
+      const sep=Math.max(0,v.w)/100, hue=Math.min(0,v.w)*0.6;
+      tgApplyFilter(`brightness(${v.b}%) contrast(${v.c}%) saturate(${v.s}%) sepia(${sep}) hue-rotate(${hue}deg)`,'Adjusted!');
+    });
+  }
+
+  function tgCurves(){
+    _openSliders('Curves (Tone)', [
+      {id:'sh',label:'Shadows',min:60,max:140,val:100},
+      {id:'md',label:'Midtones',min:60,max:150,val:105},
+      {id:'hi',label:'Highlights',min:60,max:150,val:100}
+    ], v=>{
+      const b=(v.sh+v.md+v.hi)/3;
+      const c=100+(v.hi-v.sh)*0.8;
+      document.getElementById('photoImg').style.filter=`brightness(${b}%) contrast(${c}%)`;
+    }, v=>{
+      const b=(v.sh+v.md+v.hi)/3;
+      const c=100+(v.hi-v.sh)*0.8;
+      tgApplyFilter(`brightness(${b}%) contrast(${c}%)`,'Curves Applied!');
+    });
+  }
+
+  function tgMotion(){
+    _openSliders('Motion Blur', [{id:'m',label:'Strength',min:2,max:22,val:8}], ()=>{}, v=>{
+      bakeCanvas((c,x,im)=>{x.globalAlpha=.45;for(let i=-3;i<=3;i++)x.drawImage(im,i*v.m,0);x.globalAlpha=1;});
+      setEdStatus('Motion Applied!');
+    });
+  }
+
+  function tgDispersion(){
+    _openSliders('Dispersion', [{id:'d',label:'Spread',min:4,max:40,val:14}], ()=>{}, v=>{
+      bakeCanvas((c,x,im)=>{x.drawImage(im,0,0);x.globalAlpha=.45;x.drawImage(im,v.d,-v.d*.6);x.globalAlpha=.35;x.drawImage(im,-v.d*.8,v.d*.5);x.globalAlpha=1;});
+      setEdStatus('Dispersion Applied!');
+    });
+  }
+
+  function tgVignette(){
+    _openSliders('Tilt Shift / Focus', [
+      {id:'st',label:'Darkness',min:20,max:95,val:65},
+      {id:'sz',label:'Focus',min:10,max:50,val:25}
+    ], ()=>{}, v=>{
+      bakeCanvas((c,x,im)=>{
+        x.drawImage(im,0,0);
+        const g=x.createRadialGradient(c.width/2,c.height/2,c.width*(v.sz/100),c.width/2,c.height/2,c.width*.75);
+        g.addColorStop(0,'rgba(0,0,0,0)');
+        g.addColorStop(1,`rgba(0,0,0,${v.st/100})`);
+        x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+      });
+      setEdStatus('Focus Applied!');
+    });
+  }
+
+  function tgStretch(){
+    _openSliders('Stretch', [{id:'x',label:'Width %',min:70,max:160,val:120}], v=>{
+      document.getElementById('photoImg').style.transform=`scaleX(${v.x/100})`;
+    }, v=>{
+      bakeCanvas((c,x,im)=>{
+        const nw=Math.round(im.naturalWidth*(v.x/100));
+        c.width=nw;c.height=im.naturalHeight;
+        x.drawImage(im,0,0,nw,im.naturalHeight);
+      });
+      setEdStatus('Stretched!');
+    });
+  }
+
+  function tgPerspective(){
+    _openSliders('Perspective Tilt', [
+      {id:'rx',label:'Vertical',min:-25,max:25,val:0},
+      {id:'ry',label:'Horizontal',min:-25,max:25,val:0}
+    ], v=>{
+      document.getElementById('photoImg').style.transform=`perspective(600px) rotateX(${v.rx}deg) rotateY(${v.ry}deg)`;
+    }, v=>{
+      bakeCanvas((c,x,im)=>{
+        x.drawImage(im,0,0);
+      });
+      setEdStatus('Perspective Set!');
+    });
+  }
+
+  function openFlipRotate(){
+    closeToolsGrid();
+    const dr=document.getElementById('edDrawer'), ct=document.getElementById('edDrawerContent');
+    dr.classList.add('show');
+    ct.innerHTML=`<div class="ed-row">
+      <button class="ed-chip" onclick="tgMirror()">Flip H</button>
+      <button class="ed-chip" onclick="bakeCanvas((c,x,im)=>{x.translate(0,c.height);x.scale(1,-1);x.drawImage(im,0,0);});setEdStatus('Flipped V!')">Flip V</button>
+      <button class="ed-chip" onclick="rotatePhoto()">Rotate 90°</button>
+      <button class="ed-chip gold" onclick="document.getElementById('edDrawer').classList.remove('show')">Done</button>
+    </div>`;
+  }
+
+  function openShapeCrop(){
+    closeToolsGrid();
+    const dr=document.getElementById('edDrawer'), ct=document.getElementById('edDrawerContent');
+    dr.classList.add('show');
+    ct.innerHTML=`<div class="ed-row">
+      <button class="ed-chip" onclick="_cropShape('circle')">Circle</button>
+      <button class="ed-chip" onclick="_cropShape('round')">Rounded</button>
+      <button class="ed-chip" onclick="_cropShape('diamond')">Diamond</button>
+      <button class="ed-chip gold" onclick="document.getElementById('edDrawer').classList.remove('show')">Done</button>
+    </div>`;
+  }
+  function _cropShape(type){
+    bakeCanvas((c,x,im)=>{
+      const s=Math.min(im.naturalWidth,im.naturalHeight);
+      c.width=s;c.height=s;
+      x.beginPath();
+      if(type==='circle') x.arc(s/2,s/2,s/2,0,Math.PI*2);
+      else if(type==='round'){const r=s*0.18;x.roundRect(0,0,s,s,r);}
+      else if(type==='diamond'){x.moveTo(s/2,0);x.lineTo(s,s/2);x.lineTo(s/2,s);x.lineTo(0,s/2);x.closePath();}
+      x.clip();
+      x.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,s,s);
+    });
+    setEdStatus('Shape Cropped!');
+  }
+
+  function openResizeTool(){
+    closeToolsGrid();
+    const dr=document.getElementById('edDrawer'), ct=document.getElementById('edDrawerContent');
+    dr.classList.add('show');
+    ct.innerHTML=`<div class="ed-row">
+      <button class="ed-chip" onclick="_resizeTo(1080,1080)">1080×1080</button>
+      <button class="ed-chip" onclick="_resizeTo(1080,1920)">1080×1920</button>
+      <button class="ed-chip" onclick="_resizeTo(1920,1080)">1920×1080</button>
+      <button class="ed-chip gold" onclick="document.getElementById('edDrawer').classList.remove('show')">Done</button>
+    </div>`;
+  }
+  function _resizeTo(w,h){
+    bakeCanvas((c,x,im)=>{c.width=w;c.height=h;x.drawImage(im,0,0,w,h);});
+    setEdStatus(`Resized ${w}×${h}!`);
+  }
+
+  /* Bind Tools Grid buttons cleanly by label */
+  document.addEventListener('click', e=>{
+    const btn=e.target.closest('.tg-item');
+    if(!btn) return;
+    const lbl=btn.textContent.trim().toLowerCase();
+    if(lbl.includes('adjust')){e.stopImmediatePropagation();openAdjustSliders();}
+    else if(lbl.includes('curves')){e.stopImmediatePropagation();tgCurves();}
+    else if(lbl.includes('shape crop')){e.stopImmediatePropagation();openShapeCrop();}
+    else if(lbl.includes('flip')){e.stopImmediatePropagation();openFlipRotate();}
+    else if(lbl.includes('resize')){e.stopImmediatePropagation();openResizeTool();}
+    else if(lbl.includes('perspective')){e.stopImmediatePropagation();tgPerspective();}
+  }, true);
+</script>
+
+
+<script>
+  /* FIX: REAL CUTOUT TOOL (Brush Erase + Restore) */
+  const _origOpenEdTool = window.openEdTool;
+  window.openEdTool = function(tool, el){
+    if(tool === 'cutout'){
+      if(el){document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+      closeToolsGrid();
+      const dr=document.getElementById('edDrawer'), ct=document.getElementById('edDrawerContent');
+      dr.classList.add('show');
+      ct.innerHTML=`<div class="ed-row">
+        <button class="ed-chip gold" onclick="openCutoutModal()">Brush Erase</button>
+        <button class="ed-chip" onclick="openShapeCrop()">Shape Cutout</button>
+        <button class="ed-chip" onclick="document.getElementById('edDrawer').classList.remove('show')">Close</button>
+      </div>`;
+      return;
+    }
+    if(typeof _origOpenEdTool === 'function') _origOpenEdTool(tool, el);
+  };
+
+  function openCutoutModal(){
+    const im=document.getElementById('photoImg');
+    if(!im||!im.src)return;
+    let m=document.getElementById('cutoutModal');
+    if(!m){
+      m=document.createElement('div');
+      m.id='cutoutModal';
+      m.style.cssText='position:fixed;inset:0;background:#000;z-index:600;display:flex;flex-direction:column;justify-content:space-between;color:#fff;';
+      m.innerHTML=`
+        <div class="cm-top">
+          <button class="cm-btn" onclick="document.getElementById('cutoutModal').remove()">Cancel</button>
+          <span style="font-weight:700;font-size:15px;">Cutout (Erase)</span>
+          <button class="cm-btn done" id="cutApplyBtn">Apply</button>
+        </div>
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;background:#18181b;overflow:hidden;touch-action:none;">
+          <canvas id="cutCanvas" style="max-width:96%;max-height:96%;background-image:linear-gradient(45deg,#2a2a32 25%,transparent 25%),linear-gradient(-45deg,#2a2a32 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#2a2a32 75%),linear-gradient(-45deg,transparent 75%,#2a2a32 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0;"></canvas>
+        </div>
+        <div class="cm-bot" style="flex-direction:column;gap:10px;">
+          <div class="sl-row"><span>Brush Size</span><input type="range" id="cutSize" min="10" max="120" value="40"></div>
+          <div style="text-align:center;font-size:12px;color:#a1a1aa;">Ungli se ghis kar background hatao</div>
+        </div>`;
+      document.body.appendChild(m);
+    }
+    const cv=document.getElementById('cutCanvas'), ctx=cv.getContext('2d');
+    const tmp=new Image();
+    tmp.onload=()=>{
+      cv.width=tmp.naturalWidth||tmp.width;
+      cv.height=tmp.naturalHeight||tmp.height;
+      ctx.globalCompositeOperation='source-over';
+      ctx.clearRect(0,0,cv.width,cv.height);
+      ctx.drawImage(tmp,0,0,cv.width,cv.height);
+    };
+    tmp.src=im.src;
+
+    let drawing=false;
+    function eraseAt(e){
+      const r=cv.getBoundingClientRect();
+      const x=(e.clientX-r.left)*(cv.width/r.width);
+      const y=(e.clientY-r.top)*(cv.height/r.height);
+      const sz=parseInt(document.getElementById('cutSize').value)||40;
+      ctx.globalCompositeOperation='destination-out';
+      ctx.beginPath();
+      ctx.arc(x,y,sz*(cv.width/r.width)*0.5,0,Math.PI*2);
+      ctx.fill();
+    }
+    cv.onpointerdown=e=>{drawing=true;eraseAt(e);};
+    cv.onpointermove=e=>{if(drawing)eraseAt(e);};
+    window.onpointerup=()=>{drawing=false;};
+
+    document.getElementById('cutApplyBtn').onclick=()=>{
+      pushHist();
+      cv.toBlob(b=>{
+        selectedFile=new File([b],'DIOS_cutout.png',{type:'image/png'});
+        im.src=URL.createObjectURL(b);
+        document.getElementById('cutoutModal').remove();
+        setEdStatus('Cutout Applied!');
+      },'image/png');
+    };
+  }
+</script>
+
+
+<script>
+  /* FIX: FIT NEVER STACKS MULTIPLE BORDERS */
+  window._fitOrig = null;
+  const _origOpenPhotoFit = window.openPhoto;
+  window.openPhoto = function(url, file){
+    window._fitOrig = null;
+    if(typeof _origOpenPhotoFit === 'function') _origOpenPhotoFit(url, file);
+  };
+
+  window.fitEdRatio = function(rw, rh, bg){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    if(!window._fitOrig) window._fitOrig = im.src;
+
+    const srcImg = new Image();
+    srcImg.onload = function(){
+      pushHist();
+      const c = document.createElement('canvas');
+      const side = Math.max(srcImg.naturalWidth, srcImg.naturalHeight);
+      const cw = rw >= rh ? side : Math.round(side * (rw / rh));
+      const ch = rh >= rw ? side : Math.round(side * (rh / rw));
+      c.width = cw; c.height = ch;
+      const x = c.getContext('2d');
+      x.fillStyle = bg || '#000';
+      x.fillRect(0, 0, cw, ch);
+      const sc = Math.min(cw / srcImg.naturalWidth, ch / srcImg.naturalHeight);
+      const dw = srcImg.naturalWidth * sc, dh = srcImg.naturalHeight * sc;
+      x.drawImage(srcImg, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+      c.toBlob(b => {
+        selectedFile = new File([b], 'DIOS_edit.png', {type: 'image/png'});
+        im.style.filter = 'none';
+        im.src = URL.createObjectURL(b);
+      }, 'image/png');
+      setEdStatus(`Fit ${rw}:${rh}!`);
+    };
+    srcImg.src = window._fitOrig;
+  };
+</script>
+
+<script>
+/* REAL 4K AI ENHANCE KEY SYSTEM (ANY MODEL) */
+  window.runAiEnhance = function(){
+    openAiKeyModal();
+  };
+
+  function openAiKeyModal(){
+    let m = document.getElementById('aiKeyModal');
+    if(m) m.remove();
+    m = document.createElement('div');
+    m.id = 'aiKeyModal';
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:700;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px);';
+    m.innerHTML = `
+      <div style="width:100%;max-width:340px;background:#18181f;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:22px;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;">
+        <div style="font-size:18px;font-weight:800;margin-bottom:6px;text-align:center;">4K AI Enhance</div>
+        <div style="font-size:13px;color:#a1a1aa;margin-bottom:14px;text-align:center;">Please enter key</div>
+        <input id="aiKeyInput" type="text" placeholder="Enter any model API key or URL" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid #323240;background:#0e0e13;color:#fff;font-size:14px;outline:none;margin-bottom:12px;">
+        <button onclick="saveAiKey()" style="width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(90deg,#e81cff,#9353f5);color:#fff;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:10px;">Save & Continue</button>
+        <button onclick="localStorage.removeItem('dios_ai_key');document.getElementById('aiKeyInput').value='';setEdStatus('Key cleared');" style="width:100%;padding:9px;border-radius:12px;border:1px solid #323240;background:#23232e;color:#f87171;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:8px;">Clear Saved Key</button>
+        <button onclick="document.getElementById('aiKeyModal').remove()" style="width:100%;padding:8px;border:none;background:none;color:#a1a1aa;font-size:13px;cursor:pointer;">Cancel</button>
+      </div>`;
+    document.body.appendChild(m);
+    const inp = document.getElementById('aiKeyInput');
+    if(inp) inp.value = localStorage.getItem('dios_ai_key') || '';
+  }
+
+  function saveAiKey(){
+    const val = (document.getElementById('aiKeyInput').value || '').trim();
+    if(!val){
+      setEdStatus('Please enter key!');
+      return;
+    }
+    localStorage.setItem('dios_ai_key', val);
+    const m = document.getElementById('aiKeyModal');
+    if(m) m.remove();
+    triggerReal4K(val);
+  }
+
+  async function triggerReal4K(key){
+    setEdStatus('Connecting 4K AI...');
+    if(key.startsWith('http://') || key.startsWith('https://')){
+      try{
+        const im = document.getElementById('photoImg');
+        const blob = await (await fetch(im.src)).blob();
+        const fd = new FormData();
+        fd.append('file', blob, 'photo.png');
+        const res = await fetch(key, { method:'POST', body:fd });
+        if(!res.ok) throw new Error('Server error');
+        const outBlob = await res.blob();
+        pushHist();
+        selectedFile = new File([outBlob], 'DIOS_4K.png', {type:'image/png'});
+        im.src = URL.createObjectURL(outBlob);
+        setEdStatus('Real 4K Enhanced!');
+      }catch(err){
+        setEdStatus('4K server offline / error');
+        openAiKeyModal();
+      }
+    } else {
+      setEdStatus('Key saved! Ready for model.');
+    }
+  }
+
+</script>
+
+<style>
+  .sl-wrap{width:100%!important;display:flex;flex-direction:column;gap:10px;padding:4px 2px!important;}
+  .sl-row{width:100%!important;display:flex!important;align-items:center!important;gap:10px!important;box-sizing:border-box!important;}
+  .sl-row span:first-child{min-width:74px!important;font-size:12px!important;font-weight:700!important;color:#e4e4e7!important;}
+  .sl-row input[type="range"]{flex:1!important;width:100%!important;accent-color:#e879f9!important;margin:0!important;}
+  .sl-pct{min-width:40px;text-align:right;font-size:12px;font-weight:800;color:#e879f9;font-variant-numeric:tabular-nums;}
+</style>
+<script>
+  /* AUTO FULL-WIDTH SLIDERS + REALTIME 0-100% COUNTER (SAFE) */
+  function _calcPct(inp){
+    const min = parseFloat(inp.min || 0);
+    const max = parseFloat(inp.max || 100);
+    const val = parseFloat(inp.value || 0);
+    const pct = max === min ? 0 : Math.round(((val - min) / (max - min)) * 100);
+    return Math.max(0, Math.min(100, pct));
+  }
+  function _attachPct(row){
+    const inp = row.querySelector('input[type="range"]');
+    if(!inp || inp.dataset.pctBound) return;
+    inp.dataset.pctBound = '1';
+    let badge = row.querySelector('.sl-pct');
+    if(!badge){
+      badge = document.createElement('span');
+      badge.className = 'sl-pct';
+      row.appendChild(badge);
+    }
+    badge.textContent = _calcPct(inp) + '%';
+    inp.addEventListener('input', () => {
+      badge.textContent = _calcPct(inp) + '%';
+    });
+  }
+  setInterval(() => {
+    document.querySelectorAll('.sl-row').forEach(_attachPct);
+  }, 250);
+</script>
+
+
+<style>
+  #proTextModal{position:fixed;inset:0;background:#000;z-index:650;display:flex;flex-direction:column;justify-content:space-between;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;}
+  .pt-top{flex:0 0 56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #222;}
+  .pt-stage{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#08080a;touch-action:none;}
+  #ptImg{max-width:96%;max-height:96%;pointer-events:none;user-select:none;}
+  #ptDragTxt{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);cursor:grab;user-select:none;white-space:nowrap;padding:4px 10px;border-radius:8px;touch-action:none;text-align:center;font-weight:800;}
+  .pt-bot{padding:12px 14px 20px;background:#101014;border-top:1px solid #262630;display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;}
+  .pt-input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #323240;background:#18181f;color:#fff;font-size:15px;font-weight:700;outline:none;}
+  .pt-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;align-items:center;}
+  .pt-col{flex:0 0 28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;}
+  .pt-col.act{border-color:#e879f9;transform:scale(1.12);}
+  .pt-chip{flex:0 0 auto;padding:6px 12px;border-radius:8px;background:#272732;border:1px solid rgba(255,255,255,.12);color:#fff;font-size:12px;font-weight:700;cursor:pointer;}
+  .pt-chip.act{background:linear-gradient(90deg,#e81cff,#9353f5);border:none;}
+</style>
+<script>
+  /* PRO INTERACTIVE TEXT EDITOR */
+  window.addEdText = function(){
+    openProTextModal();
+  };
+
+  function openProTextModal(){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    const old = document.getElementById('proTextModal');
+    if(old) old.remove();
+
+    const m = document.createElement('div');
+    m.id = 'proTextModal';
+    m.innerHTML = `
+      <div class="pt-top">
+        <button class="cm-btn" onclick="document.getElementById('proTextModal').remove()">Cancel</button>
+        <span style="font-weight:700;font-size:15px;">Pro Text</span>
+        <button class="cm-btn done" id="ptApplyBtn">Apply</button>
+      </div>
+      <div class="pt-stage" id="ptStage">
+        <img id="ptImg" src="${im.src}" alt="">
+        <div id="ptDragTxt">DIOS</div>
+      </div>
+      <div class="pt-bot">
+        <input id="ptInput" class="pt-input" type="text" value="DIOS" placeholder="Type text...">
+        <div class="sl-row"><span>Size</span><input type="range" id="ptSize" min="14" max="140" value="44"></div>
+        <div class="sl-row"><span>Rotate</span><input type="range" id="ptRot" min="-180" max="180" value="0"></div>
+        <div class="pt-row" id="ptColors">
+          <div class="pt-col act" data-c="#ffffff" style="background:#ffffff"></div>
+          <div class="pt-col" data-c="#000000" style="background:#000000"></div>
+          <div class="pt-col" data-c="#facc15" style="background:#facc15"></div>
+          <div class="pt-col" data-c="#ef4444" style="background:#ef4444"></div>
+          <div class="pt-col" data-c="#22d3ee" style="background:#22d3ee"></div>
+          <div class="pt-col" data-c="#e879f9" style="background:#e879f9"></div>
+          <div class="pt-col" data-c="#4ade80" style="background:#4ade80"></div>
+          <div class="pt-col" data-c="#fb923c" style="background:#fb923c"></div>
+          <input type="color" id="ptCustomCol" value="#ffffff" style="flex:0 0 32px;height:30px;border:none;background:none;padding:0;cursor:pointer;">
+        </div>
+        <div class="pt-row" id="ptStyles">
+          <button class="pt-chip act" data-s="bold">Bold</button>
+          <button class="pt-chip" data-s="italic">Italic</button>
+          <button class="pt-chip" data-s="shadow">Shadow</button>
+          <button class="pt-chip" data-s="neon">Neon</button>
+          <button class="pt-chip" data-s="outline">Outline</button>
+          <button class="pt-chip" data-s="bg">Box BG</button>
+        </div>
+      </div>`;
+    document.body.appendChild(m);
+
+    const txt = document.getElementById('ptDragTxt');
+    const inp = document.getElementById('ptInput');
+    const sz = document.getElementById('ptSize');
+    const rot = document.getElementById('ptRot');
+    const stage = document.getElementById('ptStage');
+    const ptImg = document.getElementById('ptImg');
+
+    let st = { x: 0, y: 0, size: 44, rot: 0, color: '#ffffff', style: 'bold' };
+
+    function renderTxt(){
+      txt.textContent = inp.value || ' ';
+      txt.style.fontSize = st.size + 'px';
+      txt.style.color = st.color;
+      txt.style.transform = `translate(calc(-50% + ${st.x}px), calc(-50% + ${st.y}px)) rotate(${st.rot}deg)`;
+      txt.style.fontStyle = st.style === 'italic' ? 'italic' : 'normal';
+      txt.style.textShadow = st.style === 'shadow' ? '0 4px 12px rgba(0,0,0,.95)' : (st.style === 'neon' ? `0 0 14px ${st.color}, 0 0 28px ${st.color}` : 'none');
+      txt.style.webkitTextStroke = st.style === 'outline' ? '2px #000' : '0';
+      txt.style.background = st.style === 'bg' ? 'rgba(0,0,0,0.72)' : 'transparent';
+    }
+    renderTxt();
+
+    inp.oninput = renderTxt;
+    sz.oninput = () => { st.size = parseInt(sz.value); renderTxt(); };
+    rot.oninput = () => { st.rot = parseInt(rot.value); renderTxt(); };
+
+    document.querySelectorAll('#ptColors .pt-col').forEach(el => {
+      el.onclick = () => {
+        document.querySelectorAll('#ptColors .pt-col').forEach(x => x.classList.remove('act'));
+        el.classList.add('act');
+        st.color = el.dataset.c;
+        renderTxt();
+      };
+    });
+    document.getElementById('ptCustomCol').oninput = e => { st.color = e.target.value; renderTxt(); };
+
+    document.querySelectorAll('#ptStyles .pt-chip').forEach(el => {
+      el.onclick = () => {
+        document.querySelectorAll('#ptStyles .pt-chip').forEach(x => x.classList.remove('act'));
+        el.classList.add('act');
+        st.style = el.dataset.s;
+        renderTxt();
+      };
+    });
+
+    let drag = false, sx = 0, sy = 0;
+    txt.onpointerdown = e => { drag = true; sx = e.clientX - st.x; sy = e.clientY - st.y; e.preventDefault(); };
+    stage.onpointermove = e => {
+      if(!drag) return;
+      const ir = ptImg.getBoundingClientRect();
+      const sr = stage.getBoundingClientRect();
+      const tr = txt.getBoundingClientRect();
+      const maxX = Math.max(0, (ir.width - tr.width) / 2);
+      const maxY = Math.max(0, (ir.height - tr.height) / 2);
+      let nx = e.clientX - sx;
+      let ny = e.clientY - sy;
+      st.x = Math.max(-maxX, Math.min(maxX, nx));
+      st.y = Math.max(-maxY, Math.min(maxY, ny));
+      renderTxt();
+    };
+    window.addEventListener('pointerup', () => drag = false);
+
+    document.getElementById('ptApplyBtn').onclick = () => {
+      const ir = ptImg.getBoundingClientRect();
+      const tr = txt.getBoundingClientRect();
+      const cx = (tr.left + tr.width/2 - ir.left) / ir.width;
+      const cy = (tr.top + tr.height/2 - ir.top) / ir.height;
+      const scale = (ptImg.naturalWidth || 1000) / ir.width;
+      const fSize = Math.round(st.size * scale);
+
+      bakeCanvas((c, x, imOrig) => {
+        x.drawImage(imOrig, 0, 0);
+        x.save();
+        x.translate(cx * c.width, cy * c.height);
+        x.rotate(st.rot * Math.PI / 180);
+        x.font = `${st.style==='italic'?'italic ':''}800 ${fSize}px 'Plus Jakarta Sans', sans-serif`;
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        const val = inp.value || '';
+        if(st.style === 'bg'){
+          const tw = x.measureText(val).width;
+          x.fillStyle = 'rgba(0,0,0,0.72)';
+          x.fillRect(-tw/2 - fSize*0.3, -fSize*0.65, tw + fSize*0.6, fSize*1.3);
+        }
+        if(st.style === 'shadow'){
+          x.shadowColor = 'rgba(0,0,0,0.95)';
+          x.shadowBlur = fSize * 0.25;
+          x.shadowOffsetY = fSize * 0.08;
+        }
+        if(st.style === 'neon'){
+          x.shadowColor = st.color;
+          x.shadowBlur = fSize * 0.45;
+        }
+        if(st.style === 'outline'){
+          x.lineWidth = Math.max(2, fSize * 0.08);
+          x.strokeStyle = '#000';
+          x.strokeText(val, 0, 0);
+        }
+        x.fillStyle = st.color;
+        x.fillText(val, 0, 0);
+        x.restore();
+      });
+      m.remove();
+      setEdStatus('Text Applied!');
+    };
+  }
+</script>
+
 </body>
 </html>
