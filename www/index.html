@@ -68,7 +68,177 @@
   .pk-cell{aspect-ratio:1/1;overflow:hidden;background:#f3f4f6;position:relative;cursor:pointer;}
   .pk-cell img{width:100%;height:100%;object-fit:cover;display:block;}
   .pk-add-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#f8fafc;color:#475569;font-size:11px;font-weight:700;border:1px dashed #cbd5e1;}
+
+  /* PICSART TOOLS 4-COL GRID POPUP */
+  .ed-tools-grid{position:fixed;left:0;right:0;bottom:70px;background:#1e1e24;border-top-left-radius:16px;border-top-right-radius:16px;border-top:1px solid rgba(255,255,255,0.12);padding:14px 10px 18px;display:none;grid-template-columns:repeat(4,1fr);gap:14px 6px;z-index:500;max-height:55vh;overflow-y:auto;}
+  .ed-tools-grid.show{display:grid;}
+  .tg-item{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;color:#f1f5f9;font-size:11px;font-weight:500;cursor:pointer;position:relative;}
+  .tg-ico{font-size:22px;line-height:1;}
+  .tg-pro{position:absolute;top:-6px;right:6px;background:linear-gradient(90deg,#e81cff,#9353f5);color:#fff;font-size:8px;font-weight:900;padding:1px 5px;border-radius:99px;}
+
+  /* FORCE REAL PICSART DARK EDITOR CSS */
+  #screen-photo{background:#000 !important;margin:-14px -18px -28px !important;min-height:100vh !important;padding:calc(env(safe-area-inset-top,12px) + 6px) 0 0 !important;display:none;flex-direction:column !important;justify-content:space-between !important;color:#fff !important;position:fixed;inset:0;z-index:100;}
+  #screen-photo.active{display:flex !important;}
+  .ed-top{display:flex !important;align-items:center !important;justify-content:space-between !important;padding:12px 16px !important;background:#000 !important;}
+  .ed-group{display:flex !important;align-items:center !important;gap:12px !important;}
+  .ed-circle{width:44px !important;height:44px !important;border-radius:50% !important;background:#26262b !important;border:none !important;color:#fff !important;font-size:20px !important;display:flex !important;align-items:center !important;justify-content:center !important;cursor:pointer;}
+  .ed-pill{display:flex !important;background:#26262b !important;border-radius:99px !important;padding:3px 8px !important;gap:10px !important;}
+  .ed-pill button{width:38px !important;height:38px !important;border:none !important;background:none !important;color:#fff !important;font-size:20px !important;cursor:pointer;}
+  .ed-stage{flex:1 !important;display:flex !important;align-items:center !important;justify-content:center !important;overflow:hidden !important;padding:8px 12px !important;background:#000 !important;}
+  .ed-stage img{max-width:100% !important;max-height:72vh !important;object-fit:contain !important;display:block !important;}
+  .ed-bar{display:flex !important;overflow-x:auto !important;background:#0e0e12 !important;border-top:1px solid #2a2a32 !important;padding:12px 8px 20px !important;gap:8px !important;scrollbar-width:none !important;}
+  .ed-bar::-webkit-scrollbar{display:none;}
+  .ed-tool{flex:0 0 74px !important;display:flex !important;flex-direction:column !important;align-items:center !important;gap:6px !important;background:none !important;border:none !important;color:#e2e8f0 !important;font-size:12px !important;font-weight:600 !important;cursor:pointer;}
+  .ed-tool span:first-child{font-size:24px !important;line-height:1 !important;}
+  .ed-tool.active{color:#e879f9 !important;}
+
+
+  /* PIN TOP & BOTTOM BARS PROPERLY */
+  #screen-photo{position:fixed !important;inset:0 !important;width:100vw !important;height:100dvh !important;margin:0 !important;padding:0 !important;background:#000 !important;display:none;flex-direction:column !important;justify-content:space-between !important;overflow:hidden !important;z-index:200 !important;}
+  #screen-photo.active{display:flex !important;}
+  .ed-top{flex:0 0 auto !important;display:flex !important;align-items:center !important;justify-content:space-between !important;padding:12px 16px !important;background:#000 !important;}
+  .ed-circle{width:42px !important;height:42px !important;font-size:20px !important;background:#26262b !important;color:#fff !important;border-radius:50% !important;border:none !important;display:flex !important;align-items:center !important;justify-content:center !important;}
+  .ed-pill{background:#26262b !important;border-radius:99px !important;padding:2px 8px !important;display:flex !important;gap:8px !important;}
+  .ed-pill button{width:38px !important;height:38px !important;font-size:20px !important;color:#fff !important;background:none !important;border:none !important;}
+  .ed-stage{flex:1 1 auto !important;min-height:0 !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:6px 10px !important;overflow:hidden !important;background:#000 !important;}
+  .ed-stage img{max-width:100% !important;max-height:100% !important;object-fit:contain !important;}
+  .ed-bar{flex:0 0 auto !important;position:relative !important;width:100% !important;display:flex !important;overflow-x:auto !important;background:#0e0e12 !important;border-top:1px solid #2a2a32 !important;padding:12px 8px 18px !important;gap:6px !important;z-index:10 !important;}
+  .ed-tool{flex:0 0 72px !important;display:flex !important;flex-direction:column !important;align-items:center !important;gap:5px !important;background:none !important;border:none !important;color:#e2e8f0 !important;font-size:11.5px !important;font-weight:600 !important;}
+  .ed-tool span:first-child{font-size:24px !important;line-height:1 !important;}
+
 </style>
+
+<style id="exact-picsart-editor">
+  #screen-photo.active {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #000000 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    z-index: 9999 !important;
+    overflow: hidden !important;
+  }
+  #screen-photo .ed-top {
+    flex: 0 0 64px !important;
+    height: 64px !important;
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0 14px !important;
+    background: #000000 !important;
+    box-sizing: border-box !important;
+  }
+  #screen-photo .ed-circle {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    border-radius: 50% !important;
+    background: #2b2b30 !important;
+    border: none !important;
+    color: #ffffff !important;
+    font-size: 20px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+  #screen-photo .ed-pill {
+    display: flex !important;
+    align-items: center !important;
+    background: #2b2b30 !important;
+    border-radius: 99px !important;
+    height: 44px !important;
+    padding: 0 10px !important;
+    gap: 12px !important;
+  }
+  #screen-photo .ed-pill button {
+    width: 34px !important;
+    height: 34px !important;
+    background: none !important;
+    border: none !important;
+    color: #ffffff !important;
+    font-size: 22px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  #screen-photo .ed-group {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+  }
+  #screen-photo .ed-stage {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #000000 !important;
+    overflow: hidden !important;
+    padding: 4px 8px !important;
+    box-sizing: border-box !important;
+  }
+  #screen-photo .ed-stage img {
+    max-width: 100% !important;
+    max-height: 100% !important;
+    width: auto !important;
+    height: auto !important;
+    object-fit: contain !important;
+    display: block !important;
+  }
+  #screen-photo .ed-bar {
+    flex: 0 0 76px !important;
+    height: 76px !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    background: #121216 !important;
+    border-top: 1px solid #2a2a32 !important;
+    padding: 0 6px !important;
+    gap: 4px !important;
+    box-sizing: border-box !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+  }
+  #screen-photo .ed-bar::-webkit-scrollbar {
+    display: none !important;
+  }
+  #screen-photo .ed-tool {
+    flex: 0 0 74px !important;
+    width: 74px !important;
+    height: 64px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    background: none !important;
+    border: none !important;
+    color: #f1f5f9 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    padding: 0 !important;
+    white-space: nowrap !important;
+  }
+  #screen-photo .ed-tool span:first-child {
+    font-size: 24px !important;
+    line-height: 1 !important;
+  }
+</style>
+
 </head>
 <body>
   <div id="diosSplash"><div class="sp-logo">D</div><div class="sp-brand">DIOS</div></div>
@@ -135,9 +305,32 @@
       <div class="ed-drawer-row" id="edDrawerContent"></div>
     </div>
 
+    
+    <!-- PICSART 4-COLUMN TOOLS GRID -->
+    <div class="ed-tools-grid" id="edToolsGrid">
+      <button class="tg-item" onclick="closeToolsGrid();pushHist();cropSquare()"><span class="tg-ico">⊞</span><span>Crop</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Free Crop coming soon')"><span class="tg-ico">✂️</span><span>Free Crop</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();setEdShape('24px')"><span class="tg-ico">△</span><span>Shape Crop</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Dispersion coming soon')"><span class="tg-ico">✦</span><span>Dispersion</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Clone coming soon')"><span class="tg-ico">⚯</span><span>Clone</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('AI Replace coming soon')"><span class="tg-ico">🪄</span><span>AI Replace</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Stretch coming soon')"><span class="tg-ico">▦</span><span>Stretch</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Motion coming soon')"><span class="tg-ico">◎</span><span>Motion</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Selection coming soon')"><span class="tg-ico">⬚</span><span>Selection</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();applyEdFx('contrast(1.18) saturate(1.15)')"><span class="tg-ico">📈</span><span>Curves</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();applyEdFx('brightness(1.08) contrast(1.12)')"><span class="tg-ico">🎚️</span><span>Adjust</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();applyEdFx('contrast(1.2) saturate(1.25)')"><span class="tg-ico">☀️</span><span>Enhance</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Tilt Shift coming soon')"><span class="tg-ico">💧</span><span>Tilt Shift</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('Perspective coming soon')"><span class="tg-ico">◰</span><span>Perspective</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();fitEdRatio(1,1,'#000')"><span class="tg-ico">⤢</span><span>Resize</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();pushHist();rotatePhoto()"><span class="tg-ico">↻</span><span>Flip/Rotate</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();runAiEnhance()"><span class="tg-pro">PRO</span><span class="tg-ico">✨</span><span>AI Enhance</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();setEdStatus('AI Expand coming soon')"><span class="tg-pro">AI</span><span class="tg-ico">⤢</span><span>AI Expand</span></button>
+    </div>
+
     <!-- Bottom Horizontal Tool Slider -->
     <div class="ed-bar">
-      <button class="ed-tool active" onclick="openEdTool('tools',this)"><span>⊞</span><span>Tools</span></button>
+      <button class="ed-tool active" onclick="openToolsGrid()"><span>⊞</span><span>Tools</span></button>
       <button class="ed-tool" onclick="openEdTool('effects',this)"><span style="font-style:italic;font-weight:800;">fx</span><span>Effects</span></button>
       <button class="ed-tool" onclick="openEdTool('retouch',this)"><span>✨</span><span>Retouch</span></button>
       <button class="ed-tool" onclick="openEdTool('bg',this)"><span>🏁</span><span>Remove BG</span></button>
@@ -262,20 +455,21 @@
       cell.innerHTML=`<img src="${url}">`;
       cell.onclick=()=>{
         selectedFile=f;
-        document.getElementById('photoImg').src=url;
-        document.getElementById('aiBtn').disabled=false;
-        document.getElementById('photoStatus').textContent='Ready to Enhance / Edit';
+        const pi=document.getElementById('photoImg');
+        if(pi)pi.src=url;
         go('photo');
+        if(typeof setEdStatus==='function')setEdStatus('Ready to Edit!');
       };
       grid.appendChild(cell);
     });
+    if(files.length===1){selectedFile=files[0];const pi=document.getElementById('photoImg');if(pi)pi.src=URL.createObjectURL(files[0]);go('photo');}
   }
   function pickAndEdit(e){
     const f=e.target.files[0];if(!f)return;
     const url=URL.createObjectURL(f);
     selectedFile=f;
     document.getElementById('photoImg').src=url;
-    document.getElementById('aiBtn').disabled=false;
+    const ab=document.getElementById('aiBtn');if(ab)ab.disabled=false;
     document.getElementById('photoStatus').textContent='Ready to Enhance / Edit';
     go('photo');
   }
@@ -339,6 +533,18 @@
       x.lineWidth=Math.max(10,c.width*0.015);
       x.strokeRect(x.lineWidth,x.lineWidth,c.width-x.lineWidth*2,c.height-x.lineWidth*2);
     });
+  }
+
+
+  function openToolsGrid(){
+    const g=document.getElementById('edToolsGrid');
+    const dr=document.getElementById('edDrawer');
+    if(dr)dr.classList.remove('show');
+    if(g)g.classList.toggle('show');
+  }
+  function closeToolsGrid(){
+    const g=document.getElementById('edToolsGrid');
+    if(g)g.classList.remove('show');
   }
 
 </script>
