@@ -3839,5 +3839,69 @@
   })();
 </script>
 
+
+<style id="diosPhotoStickCSS">
+  /* Force image container to sit cleanly right above any open drawer with ZERO gap */
+  .ed-canvas, .canvas-wrap, .photo-wrap, #photoWrap, .ed-stage {
+    transform: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  #photoImg {
+    transform: none !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    width: auto !important;
+    height: auto !important;
+    object-fit: contain !important;
+    margin: 0 auto !important;
+    display: block !important;
+  }
+</style>
+<script id="diosPhotoStickJS">
+  /* DYNAMICALLY STICK PHOTO RIGHT ON TOP OF THE OPEN BOTTOM DRAWER */
+  (function(){
+    function syncPhotoAboveDrawer(){
+      const im = document.getElementById('photoImg');
+      if(!im) return;
+      const wrap = im.parentElement;
+      const dr = document.getElementById('edDrawer');
+      const bottomBar = document.querySelector('.ed-bottom, .bottom-bar, nav');
+
+      // Reset any old transform so photo never flies up and gets cropped
+      im.style.transform = 'none';
+      if(wrap) wrap.style.transform = 'none';
+
+      let reserveBottom = 0;
+      if(dr && dr.classList.contains('show')){
+        const drRect = dr.getBoundingClientRect();
+        // Distance from bottom of viewport to top edge of open drawer
+        reserveBottom = Math.max(0, window.innerHeight - drRect.top);
+      } else if(bottomBar){
+        const bRect = bottomBar.getBoundingClientRect();
+        reserveBottom = Math.max(0, window.innerHeight - bRect.top);
+      }
+
+      const topBar = document.querySelector('.ed-top, .top-bar, header');
+      const topH = topBar ? topBar.getBoundingClientRect().bottom : 60;
+      const availH = Math.max(120, window.innerHeight - topH - reserveBottom - 4);
+
+      if(wrap){
+        wrap.style.paddingBottom = '4px';
+        wrap.style.justifyContent = (dr && dr.classList.contains('show')) ? 'flex-end' : 'center';
+      }
+      im.style.maxHeight = availH + 'px';
+    }
+
+    syncPhotoAboveDrawer();
+    setInterval(syncPhotoAboveDrawer, 150);
+    window.addEventListener('resize', syncPhotoAboveDrawer);
+  })();
+</script>
+
 </body>
 </html>
