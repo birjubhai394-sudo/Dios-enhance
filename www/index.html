@@ -4406,5 +4406,101 @@
   })();
 </script>
 
+
+<style id="diosComingSoonCSS">
+  .dios-cs-card {
+    position: relative !important;
+    opacity: 0.72 !important;
+    filter: grayscale(0.25);
+  }
+  .dios-cs-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 99px;
+    letter-spacing: 0.3px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  #diosCsToast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%);
+    background: #181822;
+    color: #fff;
+    border: 1px solid #3f3f52;
+    padding: 10px 18px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 999999;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    display: none;
+    white-space: nowrap;
+  }
+</style>
+<div id="diosCsToast">Coming Soon in next update!</div>
+<script id="diosComingSoonJS">
+  (function(){
+    const lockedTitles = [
+      'edit a video',
+      'make a collage',
+      'backgrounds',
+      'apply effects',
+      'retouch'
+    ];
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const t = document.getElementById('diosCsToast');
+      if (!t) return;
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.style.display = 'none'; }, 1800);
+    }
+
+    function applyBadges() {
+      const nodes = document.querySelectorAll('button, .card, .home-card, .menu-card, div');
+      nodes.forEach(el => {
+        if (el.classList.contains('dios-cs-card')) return;
+        const txt = (el.innerText || el.textContent || '').trim().toLowerCase();
+        // Match only the card element itself (avoid matching outer page container)
+        if (lockedTitles.includes(txt) && el.children.length <= 4 && el.offsetHeight >= 60 && el.offsetHeight <= 260) {
+          el.classList.add('dios-cs-card');
+          const b = document.createElement('span');
+          b.className = 'dios-cs-badge';
+          b.textContent = 'Coming Soon';
+          el.appendChild(b);
+        }
+      });
+    }
+
+    document.addEventListener('click', function(e) {
+      const card = e.target.closest('.dios-cs-card');
+      if (card) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        const title = (card.innerText || '').replace(/coming soon/ig, '').trim();
+        showToast((title || 'Feature') + ' — Coming Soon!');
+      }
+    }, true);
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', applyBadges);
+    } else {
+      applyBadges();
+    }
+    setTimeout(applyBadges, 400);
+  })();
+</script>
+
 </body>
 </html>
