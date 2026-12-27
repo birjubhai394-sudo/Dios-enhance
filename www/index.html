@@ -4179,104 +4179,8 @@
 
 
 
-<style id="diosFreeManualZoomCSS">
-  #photoImg, #photoCanvas, .editor-canvas, canvas, img {
-    touch-action: none !important;
-  }
-  .dios-free-zoom {
-    transform-origin: center center !important;
-    will-change: transform;
-    z-index: 5;
-  }
-</style>
-<script id="diosFreeManualZoomJS">
-  (function(){
-    let scale = 1, lastScale = 1;
-    let tx = 0, ty = 0, lastTx = 0, lastTy = 0;
-    let startDist = 0, startX = 0, startY = 0;
-    let isDragging = false, lastTap = 0, activeEl = null;
 
-    function getDist(t) {
-      return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    }
 
-    function findTarget(el) {
-      if (!el) return null;
-      const direct = el.closest('#photoImg, #photoCanvas, canvas, img');
-      if (direct) return direct;
-      const img = document.getElementById('photoImg');
-      if (img && img.offsetParent !== null) return img;
-      const c = document.querySelector('canvas');
-      if (c && c.offsetParent !== null) return c;
-      return null;
-    }
-
-    function apply(el) {
-      if (!el) return;
-      el.classList.add('dios-free-zoom');
-      el.style.setProperty('transform', `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`, 'important');
-    }
-
-    function reset(el) {
-      scale = lastScale = 1;
-      tx = ty = lastTx = lastTy = 0;
-      if (el) el.style.setProperty('transform', 'translate3d(0px, 0px, 0px) scale(1)', 'important');
-    }
-
-    document.addEventListener('touchstart', function(e) {
-      if (e.target.closest('button, .toolbar, .bottom-bar, nav, input, #diosProgOverlay, #diosEffectBar')) return;
-      const target = findTarget(e.target);
-      if (!target) return;
-      activeEl = target;
-
-      if (e.touches.length === 2) {
-        e.preventDefault();
-        startDist = getDist(e.touches);
-        lastScale = scale;
-        isDragging = false;
-      } else if (e.touches.length === 1) {
-        const now = Date.now();
-        if (now - lastTap < 280) {
-          reset(activeEl);
-          lastTap = 0;
-          return;
-        }
-        lastTap = now;
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        lastTx = tx;
-        lastTy = ty;
-        isDragging = true;
-      }
-    }, { passive: false, capture: true });
-
-    document.addEventListener('touchmove', function(e) {
-      if (!activeEl) return;
-      if (e.touches.length === 2 && startDist > 0) {
-        e.preventDefault();
-        const dist = getDist(e.touches);
-        scale = Math.max(0.5, Math.min(8, lastScale * (dist / startDist)));
-        apply(activeEl);
-      } else if (e.touches.length === 1 && isDragging) {
-        // Free manual pan in any direction (even outside screen bounds)
-        e.preventDefault();
-        tx = lastTx + (e.touches[0].clientX - startX);
-        ty = lastTy + (e.touches[0].clientY - startY);
-        apply(activeEl);
-      }
-    }, { passive: false, capture: true });
-
-    document.addEventListener('touchend', function(e) {
-      if (e.touches.length < 2) {
-        lastScale = scale;
-        startDist = 0;
-      }
-      if (e.touches.length === 0) {
-        isDragging = false;
-      }
-    }, { capture: true });
-  })();
-</script>
 
 
 <script id="diosCropAndEffectLoaderJS">
@@ -4550,121 +4454,96 @@
 </script>
 
 
-<style id="diosSquareZoomPadCSS">
-  #diosSquareZoomPad {
-    position: fixed;
-    right: 14px;
-    bottom: 84px;
-    width: 96px;
-    height: 96px;
-    z-index: 9500;
-    background: rgba(24, 24, 34, 0.86);
-    border: 1.5px solid #9353f5;
-    border-radius: 14px;
-    backdrop-filter: blur(8px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    touch-action: none !important;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  #diosSquareZoomPad .dzp-title {
-    color: #e4e4f7;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.8px;
-    pointer-events: none;
-  }
-  #diosSquareZoomPad .dzp-sub {
-    color: #a855f7;
-    font-size: 9px;
-    font-weight: 600;
-    margin-top: 3px;
-    pointer-events: none;
-  }
-</style>
 
-<div id="diosSquareZoomPad">
-  <div class="dzp-title">ZOOM PAD</div>
+
+
   <div class="dzp-sub" id="dzpPct">100%</div>
 </div>
 
-<script id="diosSquareZoomPadJS">
-  (function(){
-    const pad = document.getElementById('diosSquareZoomPad');
-    const pctLbl = document.getElementById('dzpPct');
-    if (!pad) return;
 
+
+
+<style id="diosDirectPhotoZoomCSS">
+  #photoImg {
+    touch-action: none !important;
+    transform-origin: center center !important;
+    transition: none !important;
+    will-change: transform;
+  }
+</style>
+<script id="diosDirectPhotoZoomJS">
+  (function(){
     let scale = 1, lastScale = 1;
     let tx = 0, ty = 0, lastTx = 0, lastTy = 0;
     let startDist = 0, startX = 0, startY = 0;
     let isDragging = false, lastTap = 0;
 
-    function getImg() {
-      return document.getElementById('photoImg') || document.querySelector('canvas');
-    }
-
-    function applyTransform() {
-      const img = getImg();
-      if (img) {
-        img.style.setProperty('transform', `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`, 'important');
-        img.style.transformOrigin = 'center center';
-      }
-      if (pctLbl) pctLbl.textContent = Math.round(scale * 100) + '%';
-    }
-
-    function resetAll() {
-      scale = lastScale = 1;
-      tx = ty = lastTx = lastTy = 0;
-      applyTransform();
-    }
-
     function getDist(t) {
       return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     }
 
-    pad.addEventListener('touchstart', function(e) {
-      e.preventDefault();
-      e.stopPropagation();
+    function apply(img) {
+      img.style.setProperty('transform', `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`, 'important');
+    }
+
+    function reset(img) {
+      scale = lastScale = 1;
+      tx = ty = lastTx = lastTy = 0;
+      apply(img);
+    }
+
+    function isDirectlyOnPhoto(e) {
+      const img = document.getElementById('photoImg');
+      if (!img) return null;
+      return (e.target === img) ? img : null;
+    }
+
+    document.addEventListener('touchstart', function(e) {
+      const img = isDirectlyOnPhoto(e);
+      if (!img) return; // Ignore touches below or outside the photo
+
       if (e.touches.length === 2) {
+        e.preventDefault();
         startDist = getDist(e.touches);
         lastScale = scale;
         isDragging = false;
       } else if (e.touches.length === 1) {
         const now = Date.now();
         if (now - lastTap < 280) {
-          resetAll();
+          reset(img);
           lastTap = 0;
           return;
         }
         lastTap = now;
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        lastTx = tx;
-        lastTy = ty;
-        isDragging = true;
+        if (scale > 1) {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          lastTx = tx;
+          lastTy = ty;
+          isDragging = true;
+        }
       }
-    }, { passive: false });
+    }, { passive: false, capture: true });
 
-    pad.addEventListener('touchmove', function(e) {
-      e.preventDefault();
-      e.stopPropagation();
+    document.addEventListener('touchmove', function(e) {
+      const img = isDirectlyOnPhoto(e);
+      if (!img) return;
+
       if (e.touches.length === 2 && startDist > 0) {
+        e.preventDefault();
         const dist = getDist(e.touches);
-        scale = Math.max(0.5, Math.min(6, lastScale * (dist / startDist)));
-        applyTransform();
-      } else if (e.touches.length === 1 && isDragging) {
-        // 2x multiplier so small pad moves photo smoothly across screen
-        tx = lastTx + (e.touches[0].clientX - startX) * 2.2;
-        ty = lastTy + (e.touches[0].clientY - startY) * 2.2;
-        applyTransform();
+        scale = Math.max(1, Math.min(6, lastScale * (dist / startDist)));
+        if (scale === 1) { tx = 0; ty = 0; }
+        apply(img);
+      } else if (e.touches.length === 1 && isDragging && scale > 1) {
+        e.preventDefault();
+        tx = lastTx + (e.touches[0].clientX - startX);
+        ty = lastTy + (e.touches[0].clientY - startY);
+        apply(img);
       }
-    }, { passive: false });
+    }, { passive: false, capture: true });
 
-    pad.addEventListener('touchend', function(e) {
+    document.addEventListener('touchend', function(e) {
       if (e.touches.length < 2) {
         lastScale = scale;
         startDist = 0;
@@ -4672,13 +4551,7 @@
       if (e.touches.length === 0) {
         isDragging = false;
       }
-    });
-
-    // Show ZOOM PAD only inside the photo editor screen
-    setInterval(() => {
-      const img = getImg();
-      pad.style.display = (img && img.offsetParent !== null) ? 'flex' : 'none';
-    }, 350);
+    }, { capture: true });
   })();
 </script>
 
