@@ -3749,5 +3749,95 @@
   })();
 </script>
 
+
+<style id="diosVideoFixCSS">
+  /* Fix 1: Force Effects & Retouch drawer to stack vertically so Cancel/Apply sit BELOW thumbnails */
+  #edDrawerContent:has(.fx-strip){
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .fx-strip{
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  #diosFxActionBar{
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin-top: 2px !important;
+    padding-top: 8px !important;
+    border-top: 1px solid rgba(255,255,255,0.1) !important;
+    box-sizing: border-box !important;
+  }
+  #diosFxActionBar .ed-chip{
+    flex: 1 1 50% !important;
+    text-align: center !important;
+    justify-content: center !important;
+  }
+</style>
+<script id="diosCapBackFixJS">
+  /* Fix 2: Real Capacitor APK Back Button Hook (Layer-by-layer) */
+  (function(){
+    function stepBack(){
+      // 1. Full-screen modals
+      for(const id of ['proDrawModal','proShapeModal','proStickerModal','aiReplaceModal']){
+        const el = document.getElementById(id);
+        if(el){ el.remove(); return true; }
+      }
+      // 2. Recent dropdown
+      const dd = document.getElementById('diosRecentDropdown');
+      if(dd && dd.classList.contains('show')){
+        dd.classList.remove('show');
+        return true;
+      }
+      // 3. Tools grid
+      const tg = document.getElementById('toolsGrid') || document.querySelector('.tools-grid.show, .tg-overlay.show, .tools-grid.open');
+      if(tg && (tg.classList.contains('show') || tg.classList.contains('open') || tg.style.display === 'block' || tg.style.display === 'flex')){
+        if(typeof closeToolsGrid === 'function') closeToolsGrid();
+        tg.classList.remove('show','open','active');
+        return true;
+      }
+      // 4. Bottom drawer (Effects / Retouch / Curves / Border / AI Replace)
+      const dr = document.getElementById('edDrawer');
+      if(dr && dr.classList.contains('show')){
+        const im = document.getElementById('photoImg');
+        if(im && window._activeCssFilter && window._activeCssFilter !== 'none'){
+          im.style.filter = 'none';
+          window._activeCssFilter = 'none';
+        }
+        dr.classList.remove('show');
+        return true;
+      }
+      return false;
+    }
+
+    // Hook Capacitor native App plugin backButton
+    function bindCapBack(){
+      const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+      if(capApp && !window._capBackBound){
+        window._capBackBound = true;
+        capApp.addListener('backButton', function(){
+          if(stepBack()) return;
+          if(!window._diosExitWarn){
+            window._diosExitWarn = true;
+            if(typeof setEdStatus === 'function') setEdStatus('Exit ke liye ek baar aur Back dabaye');
+            setTimeout(() => { window._diosExitWarn = false; }, 2000);
+          } else {
+            capApp.exitApp();
+          }
+        });
+      }
+    }
+    bindCapBack();
+    setTimeout(bindCapBack, 500);
+    setTimeout(bindCapBack, 1500);
+  })();
+</script>
+
 </body>
 </html>
