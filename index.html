@@ -159,5 +159,176 @@
     function openSettings(){ document.getElementById("serverUrlInput").value=serverUrl; document.getElementById("settingsModal").style.display="flex"; }
     function saveSettings(){ serverUrl=document.getElementById("serverUrlInput").value.trim(); localStorage.setItem("dios_enhancer_url",serverUrl); document.getElementById("settingsModal").style.display="none"; statusText.innerText=serverUrl?"✅ AI Server Saved!":"Local HD active."; }
   </script>
+
+<style id="diosFxLockCSS">
+  .fx-strip.fx-locked{
+    pointer-events: none !important;
+  }
+  .fx-strip.fx-locked .fx-card:not(.act){
+    opacity: 0.42;
+    filter: grayscale(0.35);
+    transition: opacity 0.15s ease;
+  }
+  .fx-strip.fx-locked .fx-card.act .fx-thumb{
+    animation: fxPulse 0.7s ease-in-out infinite alternate;
+  }
+  @keyframes fxPulse{
+    from{ box-shadow: 0 0 8px rgba(232,121,249,0.5); }
+    to{ box-shadow: 0 0 20px rgba(34,211,238,0.9); }
+  }
+</style>
+<script id="diosFxLockJS">
+  /* LOCK EFFECTS & RETOUCH STRIP WHILE A FILTER IS APPLYING */
+  (function(){
+    window._fxBusy = false;
+
+    function setStripLock(locked){
+      window._fxBusy = locked;
+      document.querySelectorAll('.fx-strip').forEach(st => {
+        st.classList.toggle('fx-locked', locked);
+      });
+    }
+
+    const _origTgApply = window.tgApplyFilter;
+    window.tgApplyFilter = function(filterStr, statusText){
+      if(window._fxBusy) return;
+      setStripLock(true);
+
+      const im = document.getElementById('photoImg');
+      let unlocked = false;
+      const unlock = () => {
+        if(unlocked) return;
+        unlocked = true;
+        setStripLock(false);
+      };
+
+      // Unlock as soon as the updated image finishes loading
+      if(im){
+        const onLoadOnce = () => {
+          im.removeEventListener('load', onLoadOnce);
+          setTimeout(unlock, 120);
+        };
+        im.addEventListener('load', onLoadOnce);
+      }
+
+      // Safety fallback unlock in case filter='none' or load doesn't re-fire
+      setTimeout(unlock, 1800);
+
+      if(typeof _origTgApply === 'function'){
+        try {
+          _origTgApply(filterStr, statusText);
+        } catch(e) {
+          unlock();
+        }
+      } else {
+        unlock();
+      }
+    };
+  })();
+</script>
+
+
+<style id="diosProLoaderCSS">
+  /* Center Pill Loader on Photo (Clean & Minimal) */
+  #diosFxLoader{
+    position: fixed;
+    top: 42%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(14, 12, 24, 0.86);
+    border: 1px solid rgba(232, 121, 249, 0.45);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 18px rgba(168, 85, 247, 0.35);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #fff;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    z-index: 99999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  #diosFxLoader.show{
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .dios-spin-ring{
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(255, 255, 255, 0.18);
+    border-top-color: #e879f9;
+    border-right-color: #22d3ee;
+    animation: diosSpin 0.65s linear infinite;
+  }
+  @keyframes diosSpin{
+    to{ transform: rotate(360deg); }
+  }
+
+  /* Mini Spinner directly on the active Effect/Retouch thumbnail */
+  .fx-strip.fx-locked .fx-card.act .fx-thumb{
+    position: relative;
+  }
+  .fx-strip.fx-locked .fx-card.act .fx-thumb::after{
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(255,255,255,0.25);
+    border-top-color: #fff;
+    border-right-color: #e879f9;
+    animation: diosSpin 0.6s linear infinite;
+    box-shadow: 0 0 10px rgba(0,0,0,0.6);
+  }
+  .fx-strip.fx-locked .fx-card.act .fx-thumb img{
+    opacity: 0.45;
+  }
+</style>
+<script id="diosProLoaderJS">
+  (function(){
+    // Create center loader pill once
+    let loader = document.getElementById('diosFxLoader');
+    if(!loader){
+      loader = document.createElement('div');
+      loader.id = 'diosFxLoader';
+      loader.innerHTML = `<div class="dios-spin-ring"></div><span id="diosFxLoaderTxt">Applying...</span>`;
+      document.body.appendChild(loader);
+    }
+
+    const txtEl = document.getElementById('diosFxLoaderTxt');
+    const _prevApply = window.tgApplyFilter;
+
+    window.tgApplyFilter = function(filterStr, statusText){
+      if(window._fxBusy) return;
+      txtEl.textContent = statusText ? statusText.replace(' Applied!', '...') : 'Applying...';
+      loader.classList.add('show');
+
+      const hideLoader = () => loader.classList.remove('show');
+      const im = document.getElementById('photoImg');
+      if(im){
+        const onDone = () => {
+          im.removeEventListener('load', onDone);
+          setTimeout(hideLoader, 120);
+        };
+        im.addEventListener('load', onDone);
+      }
+      setTimeout(hideLoader, 1850);
+
+      if(typeof _prevApply === 'function') _prevApply(filterStr, statusText);
+      else hideLoader();
+    };
+  })();
+</script>
+
 </body>
 </html>
