@@ -4028,5 +4028,37 @@
   })();
 </script>
 
+
+<script id="diosOverrideReal4KJS">
+  (function(){
+    function runReal4KViaAgent() {
+      const img = document.getElementById('photoImg');
+      if (!img || !img.src) {
+        if (typeof setEdStatus === 'function') setEdStatus('Pehle photo select kar!');
+        return;
+      }
+      if (typeof setEdStatus === 'function') setEdStatus('4K Enhancing...');
+      if (window.diosEnhanceFallback) {
+        window.diosEnhanceFallback(img.src, (st) => {
+          if (typeof setEdStatus === 'function') setEdStatus(st);
+        }).then(res => {
+          if (res && res.src) {
+            img.src = res.src;
+            if (typeof setEdStatus === 'function') setEdStatus('4K Enhanced (' + res.mode + ')');
+          }
+        });
+      }
+    }
+
+    // Override triggerReal4K and saveAiKey so 4K never asks for a key
+    window.triggerReal4K = runReal4KViaAgent;
+    window.saveAiKey = function() {
+      const m = document.getElementById('aiKeyModal');
+      if (m) m.remove();
+      runReal4KViaAgent();
+    };
+  })();
+</script>
+
 </body>
 </html>
