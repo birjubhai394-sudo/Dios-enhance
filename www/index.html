@@ -4059,5 +4059,110 @@
   })();
 </script>
 
+
+<style id="diosProgressCSS">
+  #diosProgOverlay {
+    position: fixed; inset: 0; z-index: 99999;
+    background: rgba(10, 10, 15, 0.88);
+    backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; font-family: sans-serif; color: #fff;
+  }
+  #diosProgBox {
+    width: 82%; max-width: 310px; background: #181822;
+    border: 1px solid #2e2e40; border-radius: 20px;
+    padding: 26px 20px; text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  }
+  #diosSpinner {
+    width: 48px; height: 48px; margin: 0 auto 14px;
+    border: 4px solid rgba(255,255,255,0.12);
+    border-top-color: #c084fc; border-right-color: #e81cff;
+    border-radius: 50%; animation: diosSpin 0.85s linear infinite;
+  }
+  @keyframes diosSpin { to { transform: rotate(360deg); } }
+  #diosProgPct { font-size: 28px; font-weight: 800; color: #e81cff; margin: 4px 0; }
+  #diosProgText { font-size: 13px; color: #b4b4c8; margin-bottom: 14px; min-height: 18px; }
+  #diosProgTrack {
+    width: 100%; height: 8px; background: #262636;
+    border-radius: 99px; overflow: hidden;
+  }
+  #diosProgBar {
+    width: 0%; height: 100%;
+    background: linear-gradient(90deg, #9353f5, #e81cff);
+    border-radius: 99px; transition: width 0.2s ease;
+  }
+</style>
+
+<div id="diosProgOverlay">
+  <div id="diosProgBox">
+    <div id="diosSpinner"></div>
+    <div id="diosProgPct">0%</div>
+    <div id="diosProgText">Starting 4K AI Enhance...</div>
+    <div id="diosProgTrack"><div id="diosProgBar"></div></div>
+  </div>
+</div>
+
+<script id="diosProgress4KJS">
+  (function(){
+    let progTimer = null;
+
+    function setProgress(pct, txt) {
+      const ov = document.getElementById('diosProgOverlay');
+      const bar = document.getElementById('diosProgBar');
+      const num = document.getElementById('diosProgPct');
+      const lbl = document.getElementById('diosProgText');
+      if (ov) ov.style.display = 'flex';
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      if (bar) bar.style.width = clamped + '%';
+      if (num) num.textContent = clamped + '%';
+      if (lbl && txt) lbl.textContent = txt;
+    }
+
+    function hideProgress() {
+      const ov = document.getElementById('diosProgOverlay');
+      if (ov) ov.style.display = 'none';
+    }
+
+    window.triggerReal4K = async function() {
+      const img = document.getElementById('photoImg');
+      if (!img || !img.src) {
+        if (typeof setEdStatus === 'function') setEdStatus('Pehle photo select kar!');
+        return;
+      }
+
+      let pct = 0;
+      setProgress(0, 'Preparing image...');
+      clearInterval(progTimer);
+      progTimer = setInterval(() => {
+        if (pct < 90) {
+          pct += Math.floor(Math.random() * 6) + 2;
+          if (pct > 90) pct = 90;
+          const msg = pct < 30 ? 'Analyzing pixels...'
+                    : pct < 65 ? 'Enhancing clarity & details...'
+                    : 'Finalizing 4K output...';
+          setProgress(pct, msg);
+        }
+      }, 180);
+
+      try {
+        if (window.diosEnhanceFallback) {
+          const res = await window.diosEnhanceFallback(img.src, (st) => {
+            if (st) setProgress(pct, st);
+          });
+          if (res && res.src) {
+            img.src = res.src;
+            if (typeof setEdStatus === 'function') setEdStatus('4K Enhanced (' + res.mode + ')');
+          }
+        }
+      } finally {
+        clearInterval(progTimer);
+        setProgress(100, '4K Enhance Complete!');
+        setTimeout(hideProgress, 650);
+      }
+    };
+  })();
+</script>
+
 </body>
 </html>
