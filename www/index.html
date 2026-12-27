@@ -4463,7 +4463,11 @@
 
 
 
-<style id="diosDirectPhotoZoomCSS">
+
+
+
+
+<style id="diosRectPhotoZoomCSS">
   #photoImg {
     touch-action: none !important;
     transform-origin: center center !important;
@@ -4471,12 +4475,16 @@
     will-change: transform;
   }
 </style>
-<script id="diosDirectPhotoZoomJS">
+<script id="diosRectPhotoZoomJS">
   (function(){
     let scale = 1, lastScale = 1;
     let tx = 0, ty = 0, lastTx = 0, lastTy = 0;
     let startDist = 0, startX = 0, startY = 0;
-    let isDragging = false, lastTap = 0;
+    let isDragging = false, lastTap = 0, isZooming = false;
+
+    function getImg() {
+      return document.getElementById('photoImg');
+    }
 
     function getDist(t) {
       return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -4492,21 +4500,31 @@
       apply(img);
     }
 
-    function isDirectlyOnPhoto(e) {
-      const img = document.getElementById('photoImg');
-      if (!img) return null;
-      return (e.target === img) ? img : null;
+    function isInsidePhotoRect(touch, img) {
+      if (!img || !touch) return false;
+      const r = img.getBoundingClientRect();
+      return (
+        touch.clientX >= r.left &&
+        touch.clientX <= r.right &&
+        touch.clientY >= r.top &&
+        touch.clientY <= r.bottom
+      );
     }
 
     document.addEventListener('touchstart', function(e) {
-      const img = isDirectlyOnPhoto(e);
-      if (!img) return; // Ignore touches below or outside the photo
+      if (e.target.closest('button, .toolbar, .bottom-bar, nav, input, #diosProgOverlay')) return;
+      const img = getImg();
+      if (!img || img.offsetParent === null) return;
+
+      const t0 = e.touches[0];
+      if (!isInsidePhotoRect(t0, img)) return;
 
       if (e.touches.length === 2) {
         e.preventDefault();
         startDist = getDist(e.touches);
         lastScale = scale;
         isDragging = false;
+        isZooming = true;
       } else if (e.touches.length === 1) {
         const now = Date.now();
         if (now - lastTap < 280) {
@@ -4516,8 +4534,8 @@
         }
         lastTap = now;
         if (scale > 1) {
-          startX = e.touches[0].clientX;
-          startY = e.touches[0].clientY;
+          startX = t0.clientX;
+          startY = t0.clientY;
           lastTx = tx;
           lastTy = ty;
           isDragging = true;
@@ -4526,8 +4544,8 @@
     }, { passive: false, capture: true });
 
     document.addEventListener('touchmove', function(e) {
-      const img = isDirectlyOnPhoto(e);
-      if (!img) return;
+      const img = getImg();
+      if (!img || (!isZooming && !isDragging)) return;
 
       if (e.touches.length === 2 && startDist > 0) {
         e.preventDefault();
@@ -4547,6 +4565,7 @@
       if (e.touches.length < 2) {
         lastScale = scale;
         startDist = 0;
+        isZooming = false;
       }
       if (e.touches.length === 0) {
         isDragging = false;
