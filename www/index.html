@@ -1709,7 +1709,7 @@
         const h = dr.offsetHeight || 220;
         const shift = Math.min(90, Math.round(h * 0.28));
         im.style.maxHeight = '';
-        wrap.style.transform = `translateY(-${shift}px)`;
+        wrap.style.transform = 'none';
         wrap.style.transition = 'transform 0.22s ease';
       } else {
         wrap.style.transform = 'translateY(0px)';
@@ -3596,93 +3596,47 @@
 </script>
 
 
-<style id="diosInstantFxCSS">
-  #diosFxOverlay{
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    z-index: 2147483647;
-    background: rgba(0, 0, 0, 0.35);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    touch-action: none;
-    user-select: none;
+
+
+
+
+<style id="diosFastFixCSS">
+  /* Keep top bar (Close, Undo, Redo, Download, Share) completely visible on Android APK */
+  .ed-top, .top-bar, header {
+    position: relative !important;
+    z-index: 9999 !important;
+    padding-top: max(10px, env(safe-area-inset-top)) !important;
+    flex-shrink: 0 !important;
   }
-  #diosFxOverlay.active{ display: flex !important; }
-  .dfx-box{
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 24px;
-    border-radius: 999px;
-    background: rgba(18, 14, 30, 0.96);
-    border: 1.5px solid #e879f9;
-    box-shadow: 0 12px 36px rgba(0,0,0,0.85), 0 0 24px rgba(232,121,249,0.5);
-    color: #fff;
-    font-family: sans-serif;
-    font-size: 14px;
-    font-weight: 700;
+  #photoImg {
+    transition: filter 0.12s ease !important;
   }
-  .dfx-ring{
-    width: 22px; height: 22px;
-    border-radius: 50%;
-    border: 3px solid rgba(255,255,255,0.2);
-    border-top-color: #e879f9;
-    border-right-color: #22d3ee;
-    animation: dfxSpin 0.6s linear infinite;
-  }
-  @keyframes dfxSpin{ to{ transform: rotate(360deg); } }
 </style>
-<script id="diosInstantFxJS">
+<script id="diosFastFixJS">
+  /* INSTANT 0.01s EFFECTS & RETOUCH (NO 15-SEC CANVAS LAG) */
   (function(){
-    const ov = document.createElement('div');
-    ov.id = 'diosFxOverlay';
-    ov.innerHTML = '<div class="dfx-box"><div class="dfx-ring"></div><span id="dfxTxt">Applying...</span></div>';
-    document.body.appendChild(ov);
-    const txt = document.getElementById('dfxTxt');
-    let busy = false;
+    window._activeCssFilter = 'none';
 
     document.addEventListener('click', function(e){
       const card = e.target.closest('.fx-card');
       if(!card) return;
-      if(busy){
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        return;
-      }
 
       const f = card.dataset.f || 'none';
       const n = card.dataset.n || 'Effect';
       const im = document.getElementById('photoImg');
       if(!im) return;
 
-      // Highlight selected card immediately
+      // Update active glow immediately
       const strip = card.closest('.fx-strip');
       if(strip){
         strip.querySelectorAll('.fx-card').forEach(c => c.classList.remove('act'));
       }
       card.classList.add('act');
 
-      // Show top-layer loader & lock screen
-      busy = true;
-      txt.textContent = n + '...';
-      ov.classList.add('active');
-
-      // Apply live CSS filter instantly so user sees the effect immediately
+      // Apply filter INSTANTLY on GPU (zero canvas lag, zero freezing)
+      window._activeCssFilter = f;
       im.style.filter = f;
-
-      // Let browser actually paint the spinner BEFORE doing heavy canvas work
-      setTimeout(function(){
-        try {
-          if(typeof window.tgApplyFilter === 'function'){
-            window.tgApplyFilter(f, n + ' Applied!');
-          }
-        } catch(err) {}
-        setTimeout(function(){
-          busy = false;
-          ov.classList.remove('active');
-        }, 450);
-      }, 60);
+      if(typeof setEdStatus === 'function') setEdStatus(n);
 
       e.preventDefault();
       e.stopImmediatePropagation();
