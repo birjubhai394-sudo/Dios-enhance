@@ -3,295 +3,142 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>DIOS</title>
+<title>DIOS Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-  body{background:#f7f8fb;color:#2b2f38;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh;padding:calc(env(safe-area-inset-top,14px) + 12px) 18px 28px;}
-  .screen{display:none;}.screen.active{display:block;}
+  body{font-family:"Plus Jakarta Sans",sans-serif;background:#fff;color:#111;overflow-x:hidden;}
+  button,input{font-family:inherit;}
+  .screen{display:none;min-height:100dvh;width:100%;}
+  .screen.active{display:block;}
+  button:active,.card:active,.tg-item:active,.ed-tool:active,.ed-circle:active{transform:scale(.94);}
+  button,.card,.tg-item,.ed-tool,.ed-circle{transition:transform .14s cubic-bezier(.22,1,.36,1),opacity .15s ease;}
 
-  /* HOME SCREEN (Exact Screenshot Style) */
-  .home-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
-  .dios-badge{font-size:13px;font-weight:900;letter-spacing:1.2px;color:#fff;background:linear-gradient(135deg,#ec4899,#8b5cf6);padding:6px 12px;border-radius:99px;}
-  .top-icons{display:flex;gap:8px;}
-  .mini-ico{width:36px;height:36px;border-radius:11px;background:#fff;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.05);}
-  .home-title{font-size:29px;font-weight:700;text-align:center;color:#3f434a;line-height:1.2;margin:10px 0 22px;letter-spacing:-0.4px;}
-  .card-list{display:flex;flex-direction:column;gap:14px;}
-  .feat-card{width:100%;height:74px;border:none;border-radius:14px;display:flex;align-items:center;padding:0 22px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,0.07);transition:transform 0.12s ease;}
-  .feat-card:active{transform:scale(0.98);}
-  .fc-ico{width:40px;font-size:27px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#111;}
-  .fc-lbl{flex:1;text-align:center;font-size:19px;font-weight:600;color:#374151;padding-right:20px;}
-  .c1{background:linear-gradient(90deg,#e81cff,#d946ef);}
-  .c2{background:linear-gradient(90deg,#f072e8,#df69e8);}
-  .c3{background:linear-gradient(90deg,#a865f7,#9353f5);}
-  .c4{background:linear-gradient(90deg,#c896fc,#b388f9);}
-  .c5{background:linear-gradient(90deg,#00f2de,#00e5d1);}
-  .c6{background:linear-gradient(90deg,#00c6bf,#00adb5);}
-
-  /* TOOL SUB-SCREENS */
-  .sub-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
-  .back-btn{padding:8px 14px;border-radius:10px;background:#fff;border:1px solid #e5e7eb;color:#111;font-weight:700;font-size:13px;cursor:pointer;}
-  .sub-title{font-size:18px;font-weight:800;color:#111;}
-  .save-btn{padding:8px 14px;border-radius:10px;border:none;background:#111;color:#fff;font-weight:800;font-size:13px;cursor:pointer;}
-  .panel{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 4px 14px rgba(0,0,0,0.04);}
-  .preview-box{width:100%;min-height:220px;max-height:360px;background:#0f172a;border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:12px;}
-  .preview-box img,.preview-box video,.preview-box canvas{max-width:100%;max-height:360px;object-fit:contain;display:block;}
-  .upload-pill{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:12px;background:#f3f4f6;border:1.5px dashed #9ca3af;color:#111;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:10px;}
-  .row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
-  .pill{flex:1;min-width:66px;padding:9px 8px;border-radius:10px;background:#f3f4f6;border:1px solid #e5e7eb;color:#1f2937;font-size:12px;font-weight:700;text-align:center;cursor:pointer;}
-  .pill.active{background:#111;color:#fff;border-color:#111;}
-  .btn-ai{width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(90deg,#e81cff,#9353f5);color:#fff;font-size:15px;font-weight:800;cursor:pointer;}
-  .btn-ai:disabled{opacity:0.45;}
-  .ctrl{margin-bottom:10px;}.ctrl-head{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:4px;color:#374151;}
-  input[type=range]{width:100%;accent-color:#9353f5;}
-  .status{font-size:12px;text-align:center;color:#6b7280;margin:6px 0;}
-  .swatches{display:flex;gap:8px;margin-bottom:10px;}
-  .swatch{width:34px;height:34px;border-radius:10px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.2);cursor:pointer;}
-  .input-url{width:100%;padding:11px;border-radius:10px;border:1px solid #d1d5db;font-size:13px;margin:8px 0 12px;}
-
-  #diosSplash{position:fixed;inset:0;z-index:9999;background:linear-gradient(155deg,#00f2de 0%,#3b82f6 48%,#d946ef 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.55s ease,transform 0.55s ease;}
+  /* SPLASH */
+  #diosSplash{position:fixed;inset:0;z-index:9999;background:linear-gradient(155deg,#00f2de 0%,#3b82f6 48%,#d946ef 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .55s ease,transform .55s ease;}
   #diosSplash.hide{opacity:0;transform:scale(1.06);pointer-events:none;}
-  .sp-logo{width:96px;height:96px;display:flex;align-items:center;justify-content:center;font-family:Arial Rounded MT Bold,Arial,sans-serif;font-size:84px;font-weight:900;color:#fff;text-shadow:0 10px 30px rgba(0,0,0,0.22);animation:spPop 0.9s cubic-bezier(.22,1,.36,1) forwards;}
-  .sp-brand{position:absolute;bottom:48px;font-size:20px;font-weight:800;letter-spacing:4px;color:rgba(255,255,255,0.95);text-shadow:0 4px 14px rgba(0,0,0,0.18);animation:spFade 1s ease forwards;}
-  @keyframes spPop{0%{opacity:0;transform:scale(0.5) rotate(-8deg);}60%{opacity:1;transform:scale(1.08) rotate(0deg);}100%{opacity:1;transform:scale(1);}}
+  .sp-logo{font-size:92px;font-weight:800;color:#fff;text-shadow:0 12px 32px rgba(0,0,0,.22);animation:spPop .85s cubic-bezier(.22,1,.36,1) forwards;}
+  .sp-brand{position:absolute;bottom:52px;font-size:18px;font-weight:800;letter-spacing:5px;color:#fff;text-shadow:0 4px 14px rgba(0,0,0,.18);animation:spFade .95s ease forwards;}
+  @keyframes spPop{0%{opacity:0;transform:scale(.5) rotate(-8deg);}60%{opacity:1;transform:scale(1.08);}100%{opacity:1;transform:scale(1);}}
   @keyframes spFade{0%{opacity:0;transform:translateY(14px);}100%{opacity:1;transform:translateY(0);}}
 
-  /* PICSART-STYLE PHOTO PICKER */
-  #screen-picker{background:#fff;margin:-14px -18px -28px;min-height:100vh;padding:calc(env(safe-area-inset-top,14px) + 6px) 0 24px;}
-  .pk-top{display:flex;align-items:center;gap:18px;padding:10px 16px 12px;border-bottom:1px solid #f1f5f9;}
-  .pk-x{font-size:24px;background:none;border:none;color:#111;cursor:pointer;line-height:1;}
-  .pk-recent{font-size:19px;font-weight:600;color:#111;display:flex;align-items:center;gap:6px;background:none;border:none;cursor:pointer;}
+  /* HOME */
+  #screen-home{padding:calc(env(safe-area-inset-top,14px) + 18px) 18px 28px;background:#fff;}
+  .home-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+  .home-brand{font-size:22px;font-weight:800;background:linear-gradient(90deg,#00c9b7,#8b5cf6,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .home-sub{font-size:24px;font-weight:800;line-height:1.25;margin-bottom:20px;color:#0f172a;}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .card{border:none;border-radius:20px;padding:18px 16px;text-align:left;color:#fff;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;min-height:122px;box-shadow:0 10px 24px rgba(0,0,0,.08);}
+  .card svg{width:28px;height:28px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .card span{font-size:15px;font-weight:700;}
+  .c1{background:linear-gradient(135deg,#ec4899,#8b5cf6);}
+  .c2{background:linear-gradient(135deg,#8b5cf6,#3b82f6);}
+  .c3{background:linear-gradient(135deg,#6366f1,#a855f7);}
+  .c4{background:linear-gradient(135deg,#38bdf8,#6366f1);}
+  .c5{background:linear-gradient(135deg,#14b8a6,#0ea5e9);}
+  .c6{background:linear-gradient(135deg,#f43f5e,#fb7185);}
+
+  /* PHOTO PICKER */
+  #screen-picker{background:#fff;padding:calc(env(safe-area-inset-top,14px) + 6px) 0 24px;}
+  .pk-top{display:flex;align-items:center;gap:16px;padding:10px 16px 12px;border-bottom:1px solid #f1f5f9;}
+  .pk-x{background:none;border:none;color:#111;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:4px;}
+  .pk-x svg,.pk-ico svg{width:26px;height:26px;stroke:#1f2937;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .pk-recent{font-size:19px;font-weight:700;color:#111;display:flex;align-items:center;gap:6px;cursor:pointer;}
   .pk-actions{display:grid;grid-template-columns:1fr 1fr 1fr;padding:18px 8px 16px;text-align:center;}
-  .pk-act{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:none;cursor:pointer;color:#1f2937;font-size:14px;font-weight:500;}
-  .pk-ico{width:54px;height:54px;display:flex;align-items:center;justify-content:center;font-size:38px;color:#4b5563;}
-  .pk-checker{width:46px;height:46px;border-radius:4px;background-image:linear-gradient(45deg,#888 25%,transparent 25%),linear-gradient(-45deg,#888 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#888 75%),linear-gradient(-45deg,transparent 75%,#888 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#fff;border:1px solid #e5e7eb;}
+  .pk-act{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:none;cursor:pointer;color:#1f2937;font-size:13px;font-weight:600;}
+  .pk-ico{width:52px;height:52px;display:flex;align-items:center;justify-content:center;}
+  .pk-checker{width:44px;height:44px;border-radius:6px;background-image:linear-gradient(45deg,#94a3b8 25%,transparent 25%),linear-gradient(-45deg,#94a3b8 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#94a3b8 75%),linear-gradient(-45deg,transparent 75%,#94a3b8 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#fff;border:1px solid #e2e8f0;}
   .pk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#fff;}
-  .pk-cell{aspect-ratio:1/1;overflow:hidden;background:#f3f4f6;position:relative;cursor:pointer;}
+  .pk-cell{aspect-ratio:1/1;overflow:hidden;background:#f3f4f6;cursor:pointer;}
   .pk-cell img{width:100%;height:100%;object-fit:cover;display:block;}
-  .pk-add-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#f8fafc;color:#475569;font-size:11px;font-weight:700;border:1px dashed #cbd5e1;}
+  .pk-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#f8fafc;color:#475569;font-size:12px;font-weight:700;border:1px dashed #cbd5e1;}
 
-  /* PICSART TOOLS 4-COL GRID POPUP */
-  .ed-tools-grid{position:fixed;left:0;right:0;bottom:70px;background:#1e1e24;border-top-left-radius:16px;border-top-right-radius:16px;border-top:1px solid rgba(255,255,255,0.12);padding:14px 10px 18px;display:none;grid-template-columns:repeat(4,1fr);gap:14px 6px;z-index:500;max-height:55vh;overflow-y:auto;}
-  .ed-tools-grid.show{display:grid;}
-  .tg-item{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;color:#f1f5f9;font-size:11px;font-weight:500;cursor:pointer;position:relative;}
-  .tg-ico{font-size:22px;line-height:1;}
-  .tg-pro{position:absolute;top:-6px;right:6px;background:linear-gradient(90deg,#e81cff,#9353f5);color:#fff;font-size:8px;font-weight:900;padding:1px 5px;border-radius:99px;}
+  /* DARK EDITOR */
+  #screen-photo.active{position:fixed;inset:0;width:100%;height:100dvh;background:#000;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;z-index:200;color:#fff;}
+  .ed-top{flex:0 0 64px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#000;}
+  .ed-group{display:flex;align-items:center;gap:10px;}
+  .ed-circle{width:42px;height:42px;border-radius:50%;background:rgba(44,44,52,.85);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .ed-pill{display:flex;align-items:center;height:42px;background:rgba(44,44,52,.85);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.08);border-radius:99px;padding:0 8px;gap:8px;}
+  .ed-pill button{width:34px;height:34px;border:none;background:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .ed-top svg{width:20px;height:20px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .ed-stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:6px 10px;position:relative;background:#000;}
+  .ed-stage img{max-width:100%;max-height:100%;object-fit:contain;display:block;transition:filter .2s ease,border-radius .2s ease;}
+  .ed-status{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(20,20,26,.85);backdrop-filter:blur(8px);color:#fde047;font-size:12px;font-weight:700;padding:5px 14px;border-radius:99px;display:none;border:1px solid rgba(255,255,255,.1);}
+  .ed-status.show{display:block;animation:slideUp .18s ease;}
 
-  /* FORCE REAL PICSART DARK EDITOR CSS */
-  #screen-photo{background:#000 !important;margin:-14px -18px -28px !important;min-height:100vh !important;padding:calc(env(safe-area-inset-top,12px) + 6px) 0 0 !important;display:none;flex-direction:column !important;justify-content:space-between !important;color:#fff !important;position:fixed;inset:0;z-index:100;}
-  #screen-photo.active{display:flex !important;}
-  .ed-top{display:flex !important;align-items:center !important;justify-content:space-between !important;padding:12px 16px !important;background:#000 !important;}
-  .ed-group{display:flex !important;align-items:center !important;gap:12px !important;}
-  .ed-circle{width:44px !important;height:44px !important;border-radius:50% !important;background:#26262b !important;border:none !important;color:#fff !important;font-size:20px !important;display:flex !important;align-items:center !important;justify-content:center !important;cursor:pointer;}
-  .ed-pill{display:flex !important;background:#26262b !important;border-radius:99px !important;padding:3px 8px !important;gap:10px !important;}
-  .ed-pill button{width:38px !important;height:38px !important;border:none !important;background:none !important;color:#fff !important;font-size:20px !important;cursor:pointer;}
-  .ed-stage{flex:1 !important;display:flex !important;align-items:center !important;justify-content:center !important;overflow:hidden !important;padding:8px 12px !important;background:#000 !important;}
-  .ed-stage img{max-width:100% !important;max-height:72vh !important;object-fit:contain !important;display:block !important;}
-  .ed-bar{display:flex !important;overflow-x:auto !important;background:#0e0e12 !important;border-top:1px solid #2a2a32 !important;padding:12px 8px 20px !important;gap:8px !important;scrollbar-width:none !important;}
+  /* DRAWER & 4-COL TOOLS GRID */
+  .ed-drawer{position:fixed;left:0;right:0;bottom:76px;background:rgba(20,20,26,.96);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.1);padding:12px 14px;display:none;z-index:250;}
+  .ed-drawer.show{display:block;animation:slideUp .22s cubic-bezier(.22,1,.36,1);}
+  .ed-drawer-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center;}
+  .ed-drawer-row::-webkit-scrollbar{display:none;}
+  .ed-chip{flex:0 0 auto;padding:9px 14px;border-radius:10px;background:#272732;border:1px solid rgba(255,255,255,.08);color:#fff;font-size:12px;font-weight:700;cursor:pointer;}
+  .ed-chip.gold{background:linear-gradient(90deg,#e81cff,#9353f5);border:none;}
+
+  .ed-tools-grid{position:fixed;left:0;right:0;bottom:76px;background:rgba(24,24,30,.96);backdrop-filter:blur(18px);border-top-left-radius:18px;border-top-right-radius:18px;border-top:1px solid rgba(255,255,255,.12);padding:16px 10px 20px;display:none;grid-template-columns:repeat(4,1fr);gap:16px 6px;z-index:260;max-height:58vh;overflow-y:auto;}
+  .ed-tools-grid.show{display:grid;animation:slideUp .24s cubic-bezier(.22,1,.36,1);}
+  .tg-item{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;color:#f1f5f9;font-size:11px;font-weight:600;cursor:pointer;position:relative;}
+  .tg-pro{position:absolute;top:-7px;right:8px;background:linear-gradient(90deg,#e81cff,#9353f5);color:#fff;font-size:8px;font-weight:800;padding:2px 6px;border-radius:99px;}
+
+  /* BOTTOM BAR */
+  .ed-bar{flex:0 0 76px;height:76px;width:100%;display:flex;align-items:center;overflow-x:auto;background:#101014;border-top:1px solid #262630;padding:0 6px;gap:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
   .ed-bar::-webkit-scrollbar{display:none;}
-  .ed-tool{flex:0 0 74px !important;display:flex !important;flex-direction:column !important;align-items:center !important;gap:6px !important;background:none !important;border:none !important;color:#e2e8f0 !important;font-size:12px !important;font-weight:600 !important;cursor:pointer;}
-  .ed-tool span:first-child{font-size:24px !important;line-height:1 !important;}
-  .ed-tool.active{color:#e879f9 !important;}
-
-
-  /* PIN TOP & BOTTOM BARS PROPERLY */
-  #screen-photo{position:fixed !important;inset:0 !important;width:100vw !important;height:100dvh !important;margin:0 !important;padding:0 !important;background:#000 !important;display:none;flex-direction:column !important;justify-content:space-between !important;overflow:hidden !important;z-index:200 !important;}
-  #screen-photo.active{display:flex !important;}
-  .ed-top{flex:0 0 auto !important;display:flex !important;align-items:center !important;justify-content:space-between !important;padding:12px 16px !important;background:#000 !important;}
-  .ed-circle{width:42px !important;height:42px !important;font-size:20px !important;background:#26262b !important;color:#fff !important;border-radius:50% !important;border:none !important;display:flex !important;align-items:center !important;justify-content:center !important;}
-  .ed-pill{background:#26262b !important;border-radius:99px !important;padding:2px 8px !important;display:flex !important;gap:8px !important;}
-  .ed-pill button{width:38px !important;height:38px !important;font-size:20px !important;color:#fff !important;background:none !important;border:none !important;}
-  .ed-stage{flex:1 1 auto !important;min-height:0 !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:6px 10px !important;overflow:hidden !important;background:#000 !important;}
-  .ed-stage img{max-width:100% !important;max-height:100% !important;object-fit:contain !important;}
-  .ed-bar{flex:0 0 auto !important;position:relative !important;width:100% !important;display:flex !important;overflow-x:auto !important;background:#0e0e12 !important;border-top:1px solid #2a2a32 !important;padding:12px 8px 18px !important;gap:6px !important;z-index:10 !important;}
-  .ed-tool{flex:0 0 72px !important;display:flex !important;flex-direction:column !important;align-items:center !important;gap:5px !important;background:none !important;border:none !important;color:#e2e8f0 !important;font-size:11.5px !important;font-weight:600 !important;}
-  .ed-tool span:first-child{font-size:24px !important;line-height:1 !important;}
-
+  .ed-tool{flex:0 0 74px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:none;border:none;color:#e2e8f0;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  .ed-tool.active{color:#e879f9;}
+  .ed-tool svg,.tg-item svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .ed-badge{position:absolute;top:-6px;right:6px;background:linear-gradient(90deg,#e81cff,#9353f5);color:#fff;font-size:8px;font-weight:800;padding:1px 5px;border-radius:99px;}
+  @keyframes slideUp{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:translateY(0);}}
 </style>
-
-<style id="exact-picsart-editor">
-  #screen-photo.active {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #000000 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    z-index: 9999 !important;
-    overflow: hidden !important;
-  }
-  #screen-photo .ed-top {
-    flex: 0 0 64px !important;
-    height: 64px !important;
-    width: 100% !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    padding: 0 14px !important;
-    background: #000000 !important;
-    box-sizing: border-box !important;
-  }
-  #screen-photo .ed-circle {
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px !important;
-    border-radius: 50% !important;
-    background: #2b2b30 !important;
-    border: none !important;
-    color: #ffffff !important;
-    font-size: 20px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 0 !important;
-  }
-  #screen-photo .ed-pill {
-    display: flex !important;
-    align-items: center !important;
-    background: #2b2b30 !important;
-    border-radius: 99px !important;
-    height: 44px !important;
-    padding: 0 10px !important;
-    gap: 12px !important;
-  }
-  #screen-photo .ed-pill button {
-    width: 34px !important;
-    height: 34px !important;
-    background: none !important;
-    border: none !important;
-    color: #ffffff !important;
-    font-size: 22px !important;
-    padding: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-  #screen-photo .ed-group {
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-  }
-  #screen-photo .ed-stage {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    width: 100% !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    background: #000000 !important;
-    overflow: hidden !important;
-    padding: 4px 8px !important;
-    box-sizing: border-box !important;
-  }
-  #screen-photo .ed-stage img {
-    max-width: 100% !important;
-    max-height: 100% !important;
-    width: auto !important;
-    height: auto !important;
-    object-fit: contain !important;
-    display: block !important;
-  }
-  #screen-photo .ed-bar {
-    flex: 0 0 76px !important;
-    height: 76px !important;
-    width: 100% !important;
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    background: #121216 !important;
-    border-top: 1px solid #2a2a32 !important;
-    padding: 0 6px !important;
-    gap: 4px !important;
-    box-sizing: border-box !important;
-    -webkit-overflow-scrolling: touch !important;
-    scrollbar-width: none !important;
-  }
-  #screen-photo .ed-bar::-webkit-scrollbar {
-    display: none !important;
-  }
-  #screen-photo .ed-tool {
-    flex: 0 0 74px !important;
-    width: 74px !important;
-    height: 64px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 5px !important;
-    background: none !important;
-    border: none !important;
-    color: #f1f5f9 !important;
-    font-size: 11px !important;
-    font-weight: 600 !important;
-    padding: 0 !important;
-    white-space: nowrap !important;
-  }
-  #screen-photo .ed-tool span:first-child {
-    font-size: 24px !important;
-    line-height: 1 !important;
-  }
-</style>
-
 </head>
 <body>
-  <div id="diosSplash"><div class="sp-logo">D</div><div class="sp-brand">DIOS</div></div>
 
+  <!-- SPLASH -->
+  <div id="diosSplash">
+    <div class="sp-logo">D</div>
+    <div class="sp-brand">DIOS</div>
+  </div>
 
-  <!-- HOME SCREEN -->
+  <!-- HOME -->
   <div class="screen active" id="screen-home">
-    <div class="home-top">
-      <div class="dios-badge">DIOS</div>
-      <div class="top-icons">
-        <button class="mini-ico" onclick="go('settings')" title="AI Server">⚙️</button>
-      </div>
-    </div>
-    <div class="home-title">What would you like to<br>create?</div>
-    <div class="card-list">
-      <button class="feat-card c1" onclick="go('picker')"><span class="fc-ico">🖼️</span><span class="fc-lbl">Edit a Photo</span></button>
-      <button class="feat-card c2" onclick="go('video')"><span class="fc-ico">🎞️</span><span class="fc-lbl">Edit a Video</span></button>
-      <button class="feat-card c3" onclick="go('collage')"><span class="fc-ico">⊞</span><span class="fc-lbl">Make a Collage</span></button>
-      <button class="feat-card c4" onclick="go('bg')"><span class="fc-ico">🎨</span><span class="fc-lbl">Backgrounds</span></button>
-      <button class="feat-card c5" onclick="go('effects')"><span class="fc-ico" style="font-style:italic;font-weight:800;">fx</span><span class="fc-lbl">Apply Effects</span></button>
-      <button class="feat-card c6" onclick="go('retouch')"><span class="fc-ico">✨</span><span class="fc-lbl">Retouch</span></button>
+    <div class="home-head"><div class="home-brand">DIOS STUDIO</div></div>
+    <div class="home-sub">What would you like<br>to create?</div>
+    <div class="cards">
+      <button class="card c1" onclick="go('picker')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Edit a Photo</span></button>
+      <button class="card c2" onclick="go('picker')"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/></svg><span>Edit a Video</span></button>
+      <button class="card c3" onclick="go('picker')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Make a Collage</span></button>
+      <button class="card c4" onclick="go('picker')"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg><span>Backgrounds</span></button>
+      <button class="card c5" onclick="go('picker')"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg><span>Apply Effects</span></button>
+      <button class="card c6" onclick="go('picker')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/></svg><span>Retouch</span></button>
     </div>
   </div>
 
-  
-  <!-- PICSART-STYLE PICKER -->
+  <!-- PHOTO PICKER -->
   <div class="screen" id="screen-picker">
     <div class="pk-top">
-      <button class="pk-x" onclick="go('home')">✕</button>
+      <button class="pk-x" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <label class="pk-recent"><input type="file" accept="image/*" multiple hidden onchange="addToPickerGrid(event)">Recent ⌄</label>
     </div>
     <div class="pk-actions">
-      <label class="pk-act"><input type="file" accept="image/*" multiple hidden onchange="addToPickerGrid(event)"><span class="pk-ico">🔍</span><span>Search</span></label>
-      <label class="pk-act"><input type="file" accept="image/*" capture="environment" hidden onchange="pickAndEdit(event)"><span class="pk-ico">📷</span><span>Camera</span></label>
-      <button class="pk-act" onclick="go('bg')"><span class="pk-ico"><span class="pk-checker"></span></span><span>Background</span></button>
+      <label class="pk-act"><input type="file" accept="image/*" multiple hidden onchange="addToPickerGrid(event)"><span class="pk-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span><span>Search</span></label>
+      <label class="pk-act"><input type="file" accept="image/*" capture="environment" hidden onchange="pickAndEdit(event)"><span class="pk-ico"><svg viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span><span>Camera</span></label>
+      <button class="pk-act" onclick="openBlankCanvas()"><span class="pk-ico"><span class="pk-checker"></span></span><span>Background</span></button>
     </div>
     <div class="pk-grid" id="pkGrid">
-      <label class="pk-cell pk-add-cell"><input type="file" accept="image/*" multiple hidden onchange="addToPickerGrid(event)"><span style="font-size:26px;">+</span><span>Gallery</span></label>
+      <label class="pk-cell pk-add"><input type="file" accept="image/*" multiple hidden onchange="addToPickerGrid(event)"><svg width="26" height="26" viewBox="0 0 24 24" stroke="#475569" stroke-width="2" fill="none"><path d="M12 5v14M5 12h14"/></svg><span>Gallery</span></label>
     </div>
   </div>
 
-  
-  <!-- 1. FULL-SCREEN DARK EDITOR -->
+  <!-- FULL-SCREEN DARK EDITOR -->
   <div class="screen" id="screen-photo">
     <div class="ed-top">
-      <button class="ed-circle" onclick="go('picker')">✕</button>
+      <button class="ed-circle" onclick="go('picker')"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div class="ed-pill">
-        <button onclick="edUndo()" title="Undo">↶</button>
-        <button onclick="edRedo()" title="Redo">↷</button>
+        <button onclick="edUndo()" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
+        <button onclick="edRedo()" title="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
       </div>
       <div class="ed-group">
-        <button class="ed-circle" onclick="saveCanvasFromImg('photoImg','DIOS_Edit.png',edFilterStr())" title="Save">⬇</button>
-        <button class="ed-circle" onclick="sharePhoto()" title="Share">⤴</button>
+        <button class="ed-circle" onclick="downloadPhoto()" title="Save"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+        <button class="ed-circle" onclick="downloadPhoto()" title="Share"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
       </div>
     </div>
 
@@ -300,151 +147,79 @@
       <img id="photoImg" alt="">
     </div>
 
-    <!-- Tool Sub-Drawer -->
     <div class="ed-drawer" id="edDrawer">
       <div class="ed-drawer-row" id="edDrawerContent"></div>
     </div>
 
-    
-    <!-- PICSART 4-COLUMN TOOLS GRID -->
+    <!-- 18 WORKING TOOLS GRID -->
     <div class="ed-tools-grid" id="edToolsGrid">
-      <button class="tg-item" onclick="closeToolsGrid();pushHist();cropSquare()"><span class="tg-ico">⊞</span><span>Crop</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();tgFreeCrop()"><span class="tg-ico">✂️</span><span>Free Crop</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();setEdShape('24px')"><span class="tg-ico">△</span><span>Shape Crop</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();tgDispersion()"><span class="tg-ico">✦</span><span>Dispersion</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();tgClone()"><span class="tg-ico">⚯</span><span>Clone</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();tgApplyFilter('invert(1) contrast(1.1)','Colour Pop Invert!')"><span class="tg-ico">🪄</span><span>AI Replace</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();tgStretch()"><span class="tg-ico">▦</span><span>Stretch</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();tgMotion()"><span class="tg-ico">◎</span><span>Motion</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();tgVignette()"><span class="tg-ico">⬚</span><span>Selection</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();applyEdFx('contrast(1.18) saturate(1.15)')"><span class="tg-ico">📈</span><span>Curves</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();applyEdFx('brightness(1.08) contrast(1.12)')"><span class="tg-ico">🎚️</span><span>Adjust</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();applyEdFx('contrast(1.2) saturate(1.25)')"><span class="tg-ico">☀️</span><span>Enhance</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();tgApplyFilter('blur(2px) contrast(1.15)','Soft Blur!')"><span class="tg-ico">💧</span><span>Tilt Shift</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();tgMirror()"><span class="tg-ico">◰</span><span>Perspective</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();fitEdRatio(1,1,'#000')"><span class="tg-ico">⤢</span><span>Resize</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();pushHist();rotatePhoto()"><span class="tg-ico">↻</span><span>Flip/Rotate</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();runAiEnhance()"><span class="tg-pro">PRO</span><span class="tg-ico">✨</span><span>AI Enhance</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();tgExpand()"><span class="tg-pro">AI</span><span class="tg-ico">⤢</span><span>AI Expand</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();cropSquare()"><svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>Crop</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgFreeCrop()"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/></svg><span>Free Crop</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();setEdShape('24px')"><svg viewBox="0 0 24 24"><path d="M12 3l9 18H3L12 3z"/></svg><span>Shape Crop</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgDispersion()"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5L12 3z"/></svg><span>Dispersion</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgClone()"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><circle cx="16" cy="12" r="4"/></svg><span>Clone</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgApplyFilter('invert(1) contrast(1.1)','AI Invert!')"><svg viewBox="0 0 24 24"><path d="M15 4V2m0 14v-2M8 9h2m10 0h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9"/></svg><span>AI Replace</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgStretch()"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span>Stretch</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgMotion()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span>Motion</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgVignette()"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/></svg><span>Selection</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgApplyFilter('contrast(1.22) saturate(1.18)','Curves Applied!')"><svg viewBox="0 0 24 24"><path d="M3 20C9 20 9 4 21 4"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg><span>Curves</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgApplyFilter('brightness(1.1) contrast(1.12)','Adjusted!')"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg><span>Adjust</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgApplyFilter('contrast(1.18) saturate(1.28) brightness(1.04)','HD Enhanced!')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg><span>Enhance</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgApplyFilter('blur(2px) contrast(1.12)','Tilt Shift!')"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg><span>Tilt Shift</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();tgMirror()"><svg viewBox="0 0 24 24"><path d="M4 7l16-3v16L4 17V7z"/></svg><span>Perspective</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();fitEdRatio(1,1,'#000')"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg><span>Resize</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();rotatePhoto()"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg><span>Flip/Rotate</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();runAiEnhance()"><span class="tg-pro">PRO</span><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg><span>AI Enhance</span></button>
+      <button class="tg-item" onclick="closeToolsGrid();fitEdRatio(16,9,'#111')"><span class="tg-pro">AI</span><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>AI Expand</span></button>
     </div>
 
-    <!-- Bottom Horizontal Tool Slider -->
+    <!-- BOTTOM SLIDER BAR -->
     <div class="ed-bar">
-      <button class="ed-tool active" onclick="openToolsGrid()"><span>⊞</span><span>Tools</span></button>
-      <button class="ed-tool" onclick="openEdTool('effects',this)"><span style="font-style:italic;font-weight:800;">fx</span><span>Effects</span></button>
-      <button class="ed-tool" onclick="openEdTool('retouch',this)"><span>✨</span><span>Retouch</span></button>
-      <button class="ed-tool" onclick="openEdTool('bg',this)"><span>🏁</span><span>Remove BG</span></button>
-      <button class="ed-tool" onclick="openEdTool('sticker',this)"><span>😀</span><span>Sticker</span></button>
-      <button class="ed-tool" onclick="openEdTool('cutout',this)"><span>✂️</span><span>Cutout</span></button>
-      <button class="ed-tool" onclick="openEdTool('text',this)"><span>T</span><span>Text</span></button>
-      <button class="ed-tool" onclick="openEdTool('fit',this)"><span>▭</span><span>Fit</span></button>
-      <button class="ed-tool" onclick="openEdTool('border',this)"><span>▢</span><span>Border</span></button>
-      <button class="ed-tool" onclick="openEdTool('shape',this)"><span>◐</span><span>Shape</span></button>
-      <button class="ed-tool" onclick="openEdTool('draw',this)"><span>🖌️</span><span>Draw</span></button>
+      <button class="ed-tool active" onclick="toggleToolsGrid(this)"><svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>Tools</span></button>
+      <button class="ed-tool" onclick="openEdTool('effects',this)"><span style="font-style:italic;font-weight:800;font-size:20px;line-height:22px;">fx</span><span>Effects</span></button>
+      <button class="ed-tool" onclick="openEdTool('retouch',this)"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg><span>Retouch</span></button>
+      <button class="ed-tool" style="position:relative;" onclick="openEdTool('bg',this)"><span class="ed-badge">PRO</span><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg><span>Remove BG</span></button>
+      <button class="ed-tool" onclick="openEdTool('sticker',this)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg><span>Sticker</span></button>
+      <button class="ed-tool" onclick="openEdTool('cutout',this)"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/></svg><span>Cutout</span></button>
+      <button class="ed-tool" onclick="openEdTool('text',this)"><svg viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg><span>Text</span></button>
+      <button class="ed-tool" onclick="openEdTool('fit',this)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/></svg><span>Fit</span></button>
+      <button class="ed-tool" onclick="openEdTool('border',this)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg><span>Border</span></button>
+      <button class="ed-tool" onclick="openEdTool('shape',this)"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><rect x="9" y="9" width="12" height="12" rx="2"/></svg><span>Shape</span></button>
+      <button class="ed-tool" onclick="openEdTool('draw',this)"><svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg><span>Draw</span></button>
     </div>
   </div>
 
-  <!-- 2. EDIT A VIDEO -->
-  <div class="screen" id="screen-video">
-    <div class="sub-head"><button class="back-btn" onclick="go('home')">← Back</button><div class="sub-title">Edit a Video</div><span></span></div>
-    <div class="preview-box"><video id="vidPreview" controls playsinline></video></div>
-    <label class="upload-pill"><input type="file" accept="video/*" hidden onchange="loadVideo(event)">+ Upload Video</label>
-    <div class="panel">
-      <div class="ctrl"><div class="ctrl-head"><span>Playback Speed</span><span id="spdVal">1.0x</span></div><input type="range" min="0.5" max="2.0" step="0.25" value="1" oninput="vidPreview.playbackRate=this.value;spdVal.textContent=this.value+'x'"></div>
-      <div class="row"><div class="pill" onclick="vidPreview.muted=!vidPreview.muted">🔇 Mute/Unmute</div></div>
-    </div>
-  </div>
-
-  <!-- 3. MAKE A COLLAGE -->
-  <div class="screen" id="screen-collage">
-    <div class="sub-head"><button class="back-btn" onclick="go('home')">← Back</button><div class="sub-title">Make a Collage</div><button class="save-btn" onclick="saveCanvasObj('colCanvas','DIOS_Collage.png')">Save</button></div>
-    <div class="preview-box"><canvas id="colCanvas" width="800" height="800"></canvas></div>
-    <label class="upload-pill"><input type="file" accept="image/*" multiple hidden onchange="makeCollage(event)">+ Select 2 to 4 Photos</label>
-    <div class="status" id="colStatus">2 se 4 photos ek saath select karo</div>
-  </div>
-
-  <!-- 4. BACKGROUNDS -->
-  <div class="screen" id="screen-bg">
-    <div class="sub-head"><button class="back-btn" onclick="go('home')">← Back</button><div class="sub-title">Backgrounds</div><button class="save-btn" onclick="saveBg()">Save</button></div>
-    <div class="preview-box" id="bgStage" style="padding:18px;background:linear-gradient(135deg,#e81cff,#9353f5);"><img id="bgImg" style="border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,0.35);"></div>
-    <label class="upload-pill"><input type="file" accept="image/*" hidden onchange="loadPhoto(event,'bgImg')">+ Upload Photo</label>
-    <div class="panel">
-      <div class="swatches">
-        <div class="swatch" style="background:linear-gradient(135deg,#e81cff,#9353f5);" onclick="setBg('linear-gradient(135deg,#e81cff,#9353f5)')"></div>
-        <div class="swatch" style="background:linear-gradient(135deg,#00f2de,#0077b6);" onclick="setBg('linear-gradient(135deg,#00f2de,#0077b6)')"></div>
-        <div class="swatch" style="background:linear-gradient(135deg,#f59e0b,#ef4444);" onclick="setBg('linear-gradient(135deg,#f59e0b,#ef4444)')"></div>
-        <div class="swatch" style="background:#000;" onclick="setBg('#000000')"></div>
-        <div class="swatch" style="background:#fff;border-color:#d1d5db;" onclick="setBg('#ffffff')"></div>
-      </div>
-      <div class="ctrl"><div class="ctrl-head"><span>Padding</span><span id="padVal">18px</span></div><input type="range" min="0" max="50" value="18" oninput="bgStage.style.padding=this.value+'px';padVal.textContent=this.value+'px'"></div>
-    </div>
-  </div>
-
-  <!-- 5. APPLY EFFECTS -->
-  <div class="screen" id="screen-effects">
-    <div class="sub-head"><button class="back-btn" onclick="go('home')">← Back</button><div class="sub-title">Apply Effects</div><button class="save-btn" onclick="saveCanvasFromImg('fxImg','DIOS_Effect.png',fxFilter)">Save</button></div>
-    <div class="preview-box"><img id="fxImg"></div>
-    <label class="upload-pill"><input type="file" accept="image/*" hidden onchange="loadPhoto(event,'fxImg')">+ Upload Photo</label>
-    <div class="panel">
-      <div class="row">
-        <div class="pill active" onclick="setFx('none',this)">Natural</div>
-        <div class="pill" onclick="setFx('contrast(1.2) saturate(1.25)',this)">Crisp</div>
-        <div class="pill" onclick="setFx('sepia(0.35) contrast(1.15)',this)">Cinema</div>
-        <div class="pill" onclick="setFx('grayscale(1) contrast(1.25)',this)">B&amp;W</div>
-        <div class="pill" onclick="setFx('hue-rotate(25deg) saturate(1.3)',this)">Pop</div>
-        <div class="pill" onclick="setFx('brightness(1.08) sepia(0.2) saturate(1.2)',this)">Warm</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 6. RETOUCH -->
-  <div class="screen" id="screen-retouch">
-    <div class="sub-head"><button class="back-btn" onclick="go('home')">← Back</button><div class="sub-title">Retouch</div><button class="save-btn" onclick="saveCanvasFromImg('rtImg','DIOS_Retouch.png',getRtFilter())">Save</button></div>
-    <div class="preview-box"><img id="rtImg"></div>
-    <label class="upload-pill"><input type="file" accept="image/*" hidden onchange="loadPhoto(event,'rtImg')">+ Upload Photo</label>
-    <div class="panel">
-      <div class="ctrl"><div class="ctrl-head"><span>Brightness</span><span id="rbVal">100%</span></div><input type="range" id="rb" min="60" max="150" value="100" oninput="rbVal.textContent=this.value+'%';applyRt()"></div>
-      <div class="ctrl"><div class="ctrl-head"><span>Contrast</span><span id="rcVal">100%</span></div><input type="range" id="rc" min="60" max="160" value="100" oninput="rcVal.textContent=this.value+'%';applyRt()"></div>
-      <div class="ctrl"><div class="ctrl-head"><span>Saturation</span><span id="rsVal">100%</span></div><input type="range" id="rs" min="0" max="200" value="100" oninput="rsVal.textContent=this.value+'%';applyRt()"></div>
-      <div class="ctrl"><div class="ctrl-head"><span>Warm Glow</span><span id="rwVal">0%</span></div><input type="range" id="rw" min="0" max="50" value="0" oninput="rwVal.textContent=this.value+'%';applyRt()"></div>
-    </div>
-  </div>
-
-  <!-- SETTINGS (Colab AI Server Link) -->
-  <div class="screen" id="screen-settings">
-    <div class="sub-head"><button class="back-btn" onclick="go('home')">← Back</button><div class="sub-title">AI Server</div><span></span></div>
-    <div class="panel">
-      <div style="font-size:13px;font-weight:700;">trycloudflare.com Server Link</div>
-      <input class="input-url" id="srvInput" type="url" placeholder="https://xxxx.trycloudflare.com">
-      <button class="btn-ai" onclick="saveSrv()">Save Server Link</button>
-    </div>
-  </div>
 <script>
-  setTimeout(()=>{const sp=document.getElementById("diosSplash");if(sp){sp.classList.add("hide");setTimeout(()=>sp.remove(),600);}},1800);
+  setTimeout(()=>{const sp=document.getElementById('diosSplash');if(sp){sp.classList.add('hide');setTimeout(()=>sp.remove(),600);}},1600);
 
-  let serverUrl=(localStorage.getItem("dios_enhancer_url")||"").replace(/\/+$/,"");
-  let scale=4,selectedFile=null,fxFilter="none",currentBg="linear-gradient(135deg,#e81cff,#9353f5)";
-  document.getElementById("srvInput").value=serverUrl;
-  function go(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));document.getElementById("screen-"+id).classList.add("active");window.scrollTo(0,0);}
-  function saveSrv(){serverUrl=document.getElementById("srvInput").value.trim().replace(/\/+$/,"");localStorage.setItem("dios_enhancer_url",serverUrl);alert(serverUrl?"Saved!":"Cleared!");}
-  function loadPhoto(e,imgId){const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);document.getElementById(imgId).src=url;if(imgId==="photoImg"){selectedFile=f;document.getElementById("aiBtn").disabled=false;document.getElementById("photoStatus").textContent="Ready to Enhance / Edit";}}
-  function loadVideo(e){const f=e.target.files[0];if(f)document.getElementById("vidPreview").src=URL.createObjectURL(f);}
-  function setScale(s){scale=s;sc2.classList.toggle("active",s===2);sc4.classList.toggle("active",s===4);}
-  function getPhotoFilter(){return "none";}
-  function setFx(f,el){fxFilter=f;el.parentElement.querySelectorAll(".pill").forEach(p=>p.classList.remove("active"));el.classList.add("active");document.getElementById("fxImg").style.filter=f;}
-  function getRtFilter(){return `brightness(${rb.value}%) contrast(${rc.value}%) saturate(${rs.value}%) sepia(${rw.value}%)`;}
-  function applyRt(){document.getElementById("rtImg").style.filter=getRtFilter();}
-  function setBg(bg){currentBg=bg;document.getElementById("bgStage").style.background=bg;}
-  function rotatePhoto(){const im=document.getElementById("photoImg");if(!im.src)return;const c=document.createElement("canvas");c.width=im.naturalHeight;c.height=im.naturalWidth;const x=c.getContext("2d");x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(im,-im.naturalWidth/2,-im.naturalHeight/2);c.toBlob(b=>{selectedFile=new File([b],"DIOS_rot.png",{type:"image/png"});im.src=URL.createObjectURL(b);});}
-  function cropSquare(){const im=document.getElementById("photoImg");if(!im.src)return;const s=Math.min(im.naturalWidth,im.naturalHeight),sx=(im.naturalWidth-s)/2,sy=(im.naturalHeight-s)/2;const c=document.createElement("canvas");c.width=s;c.height=s;c.getContext("2d").drawImage(im,sx,sy,s,s,0,0,s,s);c.toBlob(b=>{selectedFile=new File([b],"DIOS_sq.png",{type:"image/png"});im.src=URL.createObjectURL(b);});}
-  function makeCollage(e){const files=Array.from(e.target.files).slice(0,4);if(!files.length)return;const c=document.getElementById("colCanvas"),x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,800,800);const cols=files.length===1?1:2,rows=files.length>2?2:1,w=800/cols,h=800/rows;files.forEach((f,i)=>{const im=new Image();im.onload=()=>{const cx=(i%cols)*w,cy=Math.floor(i/cols)*h;x.drawImage(im,cx+6,cy+6,w-12,h-12);};im.src=URL.createObjectURL(f);});document.getElementById("colStatus").textContent=files.length+" photos added!";}
-  async function writeDataUrl(dataUrl,name){const b64=dataUrl.split(",")[1];const fn=name.replace(/[^a-zA-Z0-9._-]/g,"_");try{if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Filesystem){await window.Capacitor.Plugins.Filesystem.writeFile({path:fn,data:b64,directory:"DOCUMENTS"});alert("✅ Saved to Documents/"+fn);return;}}catch(err){alert("Save error: "+(err.message||err));}const a=document.createElement("a");a.href=dataUrl;a.download=fn;document.body.appendChild(a);a.click();a.remove();}
-  function saveCanvasFromImg(id,name,filter){const im=document.getElementById(id);if(!im||!im.src){alert("Pehle photo upload karo");return;}const c=document.createElement("canvas");c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;const x=c.getContext("2d");x.filter=filter||"none";x.drawImage(im,0,0);writeDataUrl(c.toDataURL("image/png"),name);}
-  function saveCanvasObj(id,name){writeDataUrl(document.getElementById(id).toDataURL("image/png"),name);}
-  function saveBg(){const im=document.getElementById("bgImg");if(!im.src){alert("Pehle photo upload karo");return;}const c=document.createElement("canvas");c.width=800;c.height=800;const x=c.getContext("2d");x.fillStyle=currentBg.startsWith("#")?currentBg:"#9353f5";x.fillRect(0,0,800,800);x.drawImage(im,60,60,680,680);writeDataUrl(c.toDataURL("image/png"),"DIOS_BG.png");}
-  async function runAiEnhance(){if(!selectedFile)return;if(!serverUrl){go("settings");alert("Pehle AI Server Link daalo!");return;}const btn=document.getElementById("aiBtn"),st=document.getElementById("photoStatus");btn.disabled=true;st.textContent="⏳ Enhancing on T4 GPU...";try{const fd=new FormData();fd.append("file",selectedFile);fd.append("scale",scale);fd.append("fidelity",document.getElementById("fidelity").value);fd.append("hdr","true");const res=await fetch(serverUrl+"/enhance-photo",{method:"POST",body:fd});if(!res.ok)throw new Error("Server error");const blob=await res.blob();document.getElementById("photoImg").src=URL.createObjectURL(blob);st.textContent="✅ Enhanced! Save button dabao.";}catch(e){st.textContent="⚠️ Server offline — ⚙️ Settings check karo";}finally{btn.disabled=false;}}
+  let selectedFile=null,edHist=[],edRedoHist=[];
+  function go(name){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    const el=document.getElementById('screen-'+name);
+    if(el)el.classList.add('active');
+    closeToolsGrid();
+    document.getElementById('edDrawer').classList.remove('show');
+  }
+  function setEdStatus(msg){
+    const s=document.getElementById('photoStatus');
+    s.textContent=msg;s.classList.add('show');
+    clearTimeout(window._st);
+    window._st=setTimeout(()=>s.classList.remove('show'),2000);
+  }
+  function pushHist(){
+    const im=document.getElementById('photoImg');
+    if(im.src){edHist.push(im.src);if(edHist.length>15)edHist.shift();}
+    edRedoHist=[];
+  }
+  function edUndo(){if(edHist.length){const im=document.getElementById('photoImg');edRedoHist.push(im.src);im.src=edHist.pop();setEdStatus('Undo');}}
+  function edRedo(){if(edRedoHist.length){const im=document.getElementById('photoImg');edHist.push(im.src);im.src=edRedoHist.pop();setEdStatus('Redo');}}
 
-  function openPicker(){ go('picker'); }
+  function openPhoto(url,file){
+    selectedFile=file||null;edHist=[];edRedoHist=[];
+    const im=document.getElementById('photoImg');
+    im.style.filter='none';im.style.border='none';im.style.borderRadius='0';
+    im.src=url;go('photo');setEdStatus('Ready to Edit!');
+  }
   function addToPickerGrid(e){
     const files=Array.from(e.target.files||[]);
     const grid=document.getElementById('pkGrid');
@@ -453,100 +228,84 @@
       const cell=document.createElement('div');
       cell.className='pk-cell';
       cell.innerHTML=`<img src="${url}">`;
-      cell.onclick=()=>{
-        selectedFile=f;
-        const pi=document.getElementById('photoImg');
-        if(pi)pi.src=url;
-        go('photo');
-        if(typeof setEdStatus==='function')setEdStatus('Ready to Edit!');
-      };
+      cell.onclick=()=>openPhoto(url,f);
       grid.appendChild(cell);
     });
-    if(files.length===1){selectedFile=files[0];const pi=document.getElementById('photoImg');if(pi)pi.src=URL.createObjectURL(files[0]);go('photo');}
+    if(files.length===1)openPhoto(URL.createObjectURL(files[0]),files[0]);
   }
   function pickAndEdit(e){
     const f=e.target.files[0];if(!f)return;
-    const url=URL.createObjectURL(f);
-    selectedFile=f;
-    document.getElementById('photoImg').src=url;
-    const ab=document.getElementById('aiBtn');if(ab)ab.disabled=false;
-    document.getElementById('photoStatus').textContent='Ready to Enhance / Edit';
-    go('photo');
+    openPhoto(URL.createObjectURL(f),f);
+  }
+  function openBlankCanvas(){
+    const c=document.createElement('canvas');c.width=1080;c.height=1080;
+    const x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,1080,1080);
+    c.toBlob(b=>openPhoto(URL.createObjectURL(b),new File([b],'canvas.png',{type:'image/png'})));
   }
 
+  function toggleToolsGrid(el){
+    document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));
+    if(el)el.classList.add('active');
+    document.getElementById('edDrawer').classList.remove('show');
+    document.getElementById('edToolsGrid').classList.toggle('show');
+  }
+  function closeToolsGrid(){document.getElementById('edToolsGrid').classList.remove('show');}
 
-  // === PICSART PRO WORKING TOOLS (Text, Sticker, Fit, Draw) ===
   function bakeCanvas(fn){
     const im=document.getElementById('photoImg');
     if(!im||!im.src)return;
     pushHist();
     const c=document.createElement('canvas');
-    c.width=im.naturalWidth||im.width;
-    c.height=im.naturalHeight||im.height;
+    c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;
     const x=c.getContext('2d');
     fn(c,x,im);
     c.toBlob(b=>{
-      selectedFile=new File([b],"DIOS_edit.png",{type:"image/png"});
+      selectedFile=new File([b],'DIOS_edit.png',{type:'image/png'});
       im.src=URL.createObjectURL(b);
-      setEdStatus('Applied!');
     },'image/png');
   }
-  function addEdText(){
-    const txt=prompt("Text likho photo par dalne ke liye:","DIOS");
-    if(!txt)return;
-    const col=prompt("Color code (e.g. #ffffff, #f59e0b, #00f2de):","#ffffff")||"#ffffff";
-    bakeCanvas((c,x,im)=>{
-      x.drawImage(im,0,0);
-      const fs=Math.max(36,Math.floor(c.width*0.1));
-      x.font=`900 ${fs}px sans-serif`;
-      x.textAlign="center";x.textBaseline="middle";
-      x.lineWidth=Math.max(4,fs*0.08);x.strokeStyle="#000";
-      x.strokeText(txt,c.width/2,c.height*0.82);
-      x.fillStyle=col;x.fillText(txt,c.width/2,c.height*0.82);
-    });
-  }
-  function addEdSticker(emo){
-    bakeCanvas((c,x,im)=>{
-      x.drawImage(im,0,0);
-      const fs=Math.max(60,Math.floor(c.width*0.18));
-      x.font=`${fs}px serif`;
-      x.textAlign="center";x.textBaseline="middle";
-      x.fillText(emo,c.width/2,c.height/2);
-    });
-  }
-  function fitEdRatio(rw,rh,bg){
-    bakeCanvas((c,x,im)=>{
-      const side=Math.max(im.naturalWidth,im.naturalHeight);
-      const cw=rw>=rh?side:Math.round(side*(rw/rh));
-      const ch=rh>=rw?side:Math.round(side*(rh/rw));
-      c.width=cw;c.height=ch;
-      x.fillStyle=bg||"#000";x.fillRect(0,0,cw,ch);
-      const scale=Math.min(cw/im.naturalWidth,ch/im.naturalHeight);
-      const dw=im.naturalWidth*scale,dh=im.naturalHeight*scale;
-      x.drawImage(im,(cw-dw)/2,(ch-dh)/2,dw,dh);
-    });
-  }
-  function drawEdMark(col){
-    bakeCanvas((c,x,im)=>{
-      x.drawImage(im,0,0);
-      x.strokeStyle=col||"#e81cff";
-      x.lineWidth=Math.max(10,c.width*0.015);
-      x.strokeRect(x.lineWidth,x.lineWidth,c.width-x.lineWidth*2,c.height-x.lineWidth*2);
-    });
+  function tgApplyFilter(f,label){bakeCanvas((c,x,im)=>{x.filter=f;x.drawImage(im,0,0);});setEdStatus(label||'Applied!');}
+  function tgMirror(){bakeCanvas((c,x,im)=>{x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);});setEdStatus('Flipped!');}
+  function tgVignette(){bakeCanvas((c,x,im)=>{x.drawImage(im,0,0);const g=x.createRadialGradient(c.width/2,c.height/2,c.width*.2,c.width/2,c.height/2,c.width*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.65)');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);});setEdStatus('Focus Applied!');}
+  function tgMotion(){bakeCanvas((c,x,im)=>{x.globalAlpha=.5;for(let i=-3;i<=3;i++)x.drawImage(im,i*7,0);x.globalAlpha=1;});setEdStatus('Motion Blur!');}
+  function tgDispersion(){bakeCanvas((c,x,im)=>{x.drawImage(im,0,0);x.globalAlpha=.45;x.drawImage(im,12,-8);x.globalAlpha=.35;x.drawImage(im,-10,6);x.globalAlpha=1;});setEdStatus('Dispersion!');}
+  function tgStretch(){bakeCanvas((c,x,im)=>{const nw=Math.round(im.naturalWidth*1.3);c.width=nw;c.height=im.naturalHeight;x.drawImage(im,0,0,nw,im.naturalHeight);});setEdStatus('Stretched!');}
+  function tgFreeCrop(){bakeCanvas((c,x,im)=>{const nw=im.naturalWidth,nh=Math.min(im.naturalHeight,Math.round(im.naturalWidth*1.25)),sy=Math.max(0,(im.naturalHeight-nh)/2);c.width=nw;c.height=nh;x.drawImage(im,0,sy,nw,nh,0,0,nw,nh);});setEdStatus('4:5 Crop!');}
+  function cropSquare(){bakeCanvas((c,x,im)=>{const s=Math.min(im.naturalWidth,im.naturalHeight);c.width=s;c.height=s;x.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,s,s);});setEdStatus('1:1 Crop!');}
+  function rotatePhoto(){bakeCanvas((c,x,im)=>{c.width=im.naturalHeight;c.height=im.naturalWidth;x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(im,-im.naturalWidth/2,-im.naturalHeight/2);});setEdStatus('Rotated 90°!');}
+  function tgClone(){bakeCanvas((c,x,im)=>{c.width=im.naturalWidth*2;c.height=im.naturalHeight;x.drawImage(im,0,0);x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);});setEdStatus('Mirror Clone!');}
+  function fitEdRatio(rw,rh,bg){bakeCanvas((c,x,im)=>{const side=Math.max(im.naturalWidth,im.naturalHeight);const cw=rw>=rh?side:Math.round(side*(rw/rh)),ch=rh>=rw?side:Math.round(side*(rh/rw));c.width=cw;c.height=ch;x.fillStyle=bg||'#000';x.fillRect(0,0,cw,ch);const sc=Math.min(cw/im.naturalWidth,ch/im.naturalHeight);const dw=im.naturalWidth*sc,dh=im.naturalHeight*sc;x.drawImage(im,(cw-dw)/2,(ch-dh)/2,dw,dh);});setEdStatus(`Fit ${rw}:${rh}!`);}
+  function setEdShape(r){document.getElementById('photoImg').style.borderRadius=r;setEdStatus('Shape Applied!');}
+  function toggleEdBorder(px){document.getElementById('photoImg').style.border=px?px+'px solid #fff':'none';setEdStatus(px?'Border Added!':'Border Removed');}
+  function addEdText(){const t=prompt('Text likho:','DIOS');if(!t)return;const col=prompt('Color (#fff, #fde047, #00f2de):','#fff')||'#fff';bakeCanvas((c,x,im)=>{x.drawImage(im,0,0);const fs=Math.max(36,Math.floor(c.width*.1));x.font=`800 ${fs}px sans-serif`;x.textAlign='center';x.lineWidth=Math.max(4,fs*.08);x.strokeStyle='#000';x.strokeText(t,c.width/2,c.height*.82);x.fillStyle=col;x.fillText(t,c.width/2,c.height*.82);});setEdStatus('Text Added!');}
+  function addEdSticker(emo){bakeCanvas((c,x,im)=>{x.drawImage(im,0,0);const fs=Math.max(60,Math.floor(c.width*.18));x.font=`${fs}px serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(emo,c.width/2,c.height/2);});setEdStatus('Sticker Added!');}
+  function drawEdMark(col){bakeCanvas((c,x,im)=>{x.drawImage(im,0,0);x.strokeStyle=col;x.lineWidth=Math.max(10,c.width*.015);x.strokeRect(x.lineWidth,x.lineWidth,c.width-x.lineWidth*2,c.height-x.lineWidth*2);});setEdStatus('Frame Added!');}
+  function runAiEnhance(){tgApplyFilter('contrast(1.18) saturate(1.22) brightness(1.05)','AI 4K Enhanced!');}
+
+  function openEdTool(tool,el){
+    document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));
+    if(el)el.classList.add('active');
+    closeToolsGrid();
+    const dr=document.getElementById('edDrawer'),ct=document.getElementById('edDrawerContent');
+    dr.classList.add('show');
+    if(tool==='effects')ct.innerHTML=`<button class="ed-chip" onclick="tgApplyFilter('contrast(1.2) saturate(1.25)','Crisp!')">Crisp</button><button class="ed-chip" onclick="tgApplyFilter('sepia(.35) contrast(1.15)','Cinema!')">Cinema</button><button class="ed-chip" onclick="tgApplyFilter('grayscale(1) contrast(1.2)','B&W!')">B&W</button><button class="ed-chip" onclick="tgApplyFilter('hue-rotate(25deg) saturate(1.3)','Pop!')">Pop</button>`;
+    else if(tool==='retouch')ct.innerHTML=`<button class="ed-chip gold" onclick="runAiEnhance()">AI Enhance</button><button class="ed-chip" onclick="tgApplyFilter('brightness(1.12) contrast(1.08)','Bright!')">Bright</button><button class="ed-chip" onclick="tgApplyFilter('brightness(1.05) saturate(1.25)','Glow!')">Glow</button>`;
+    else if(tool==='text')ct.innerHTML=`<button class="ed-chip gold" onclick="addEdText()">+ Add Text</button>`;
+    else if(tool==='sticker')ct.innerHTML=`<button class="ed-chip" onclick="addEdSticker('🔥')">🔥</button><button class="ed-chip" onclick="addEdSticker('✨')">✨</button><button class="ed-chip" onclick="addEdSticker('👑')">👑</button><button class="ed-chip" onclick="addEdSticker('😎')">😎</button><button class="ed-chip" onclick="addEdSticker('💯')">💯</button>`;
+    else if(tool==='fit')ct.innerHTML=`<button class="ed-chip" onclick="fitEdRatio(1,1,'#000')">1:1 Black</button><button class="ed-chip" onclick="fitEdRatio(1,1,'#fff')">1:1 White</button><button class="ed-chip" onclick="fitEdRatio(9,16,'#000')">9:16</button><button class="ed-chip" onclick="fitEdRatio(16,9,'#000')">16:9</button>`;
+    else if(tool==='border')ct.innerHTML=`<button class="ed-chip" onclick="toggleEdBorder(0)">None</button><button class="ed-chip" onclick="toggleEdBorder(6)">Thin</button><button class="ed-chip" onclick="toggleEdBorder(14)">Thick</button>`;
+    else if(tool==='shape')ct.innerHTML=`<button class="ed-chip" onclick="setEdShape('0px')">Square</button><button class="ed-chip" onclick="setEdShape('24px')">Rounded</button><button class="ed-chip" onclick="setEdShape('50%')">Circle</button>`;
+    else if(tool==='draw')ct.innerHTML=`<button class="ed-chip" onclick="drawEdMark('#e81cff')">Neon</button><button class="ed-chip" onclick="drawEdMark('#00f2de')">Cyan</button><button class="ed-chip" onclick="drawEdMark('#f59e0b')">Gold</button>`;
+    else ct.innerHTML=`<button class="ed-chip gold" onclick="tgVignette()">Apply Focus</button>`;
   }
 
-
-  function openToolsGrid(){
-    const g=document.getElementById('edToolsGrid');
-    const dr=document.getElementById('edDrawer');
-    if(dr)dr.classList.remove('show');
-    if(g)g.classList.toggle('show');
+  function downloadPhoto(){
+    const im=document.getElementById('photoImg');
+    if(!im||!im.src)return;
+    const a=document.createElement('a');
+    a.href=im.src;a.download='DIOS_Edit.png';a.click();
+    setEdStatus('Saved!');
   }
-  function closeToolsGrid(){
-    const g=document.getElementById('edToolsGrid');
-    if(g)g.classList.remove('show');
-  }
-
 </script>
 </body>
 </html>
