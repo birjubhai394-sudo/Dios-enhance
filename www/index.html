@@ -1006,5 +1006,80 @@
   }
 </script>
 
+
+<style>
+  #photoImg{touch-action:none;user-select:none;-webkit-user-drag:none;transform-origin:center center;transition:transform 0.05s linear;}
+</style>
+<script>
+  /* MAIN EDITOR PINCH-TO-ZOOM + DRAG (PAN) + DOUBLE-TAP RESET */
+  (function(){
+    const im = document.getElementById('photoImg');
+    if(!im) return;
+    let sc = 1, tx = 0, ty = 0;
+    let lastTap = 0, dragging = false, sx = 0, sy = 0;
+    let initDist = 0, initSc = 1;
+
+    function applyPZ(){
+      if(sc <= 1){ sc = 1; tx = 0; ty = 0; }
+      im.style.transform = `translate(${tx}px, ${ty}px) scale(${sc})`;
+    }
+    function getDist(t){
+      return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    }
+
+    const wrap = im.parentElement || im;
+    wrap.style.touchAction = 'none';
+    wrap.style.overflow = 'hidden';
+
+    wrap.addEventListener('touchstart', e => {
+      if(e.touches.length === 2){
+        dragging = false;
+        initDist = getDist(e.touches);
+        initSc = sc;
+      } else if(e.touches.length === 1){
+        const now = Date.now();
+        if(now - lastTap < 280){
+          sc = 1; tx = 0; ty = 0;
+          applyPZ();
+          lastTap = 0;
+          return;
+        }
+        lastTap = now;
+        if(sc > 1){
+          dragging = true;
+          sx = e.touches[0].clientX - tx;
+          sy = e.touches[0].clientY - ty;
+        }
+      }
+    }, { passive: false });
+
+    wrap.addEventListener('touchmove', e => {
+      if(e.touches.length === 2 && initDist > 0){
+        e.preventDefault();
+        sc = Math.max(1, Math.min(5, initSc * (getDist(e.touches) / initDist)));
+        applyPZ();
+      } else if(e.touches.length === 1 && dragging && sc > 1){
+        e.preventDefault();
+        tx = e.touches[0].clientX - sx;
+        ty = e.touches[0].clientY - sy;
+        applyPZ();
+      }
+    }, { passive: false });
+
+    wrap.addEventListener('touchend', e => {
+      if(e.touches.length < 2) initDist = 0;
+      if(e.touches.length === 0) dragging = false;
+    });
+
+    // Reset zoom when new photo opens
+    const _origOp = window.openPhoto;
+    window.openPhoto = function(u, f){
+      sc = 1; tx = 0; ty = 0;
+      applyPZ();
+      if(typeof _origOp === 'function') _origOp(u, f);
+    };
+  })();
+</script>
+
 </body>
 </html>
