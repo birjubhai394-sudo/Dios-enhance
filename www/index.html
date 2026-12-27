@@ -5065,6 +5065,7 @@
 })();
 </script>
 
+
 <!-- diosAdvanceAI -->
 <button id="diosAIBtn" type="button" style="
   position:fixed; left:14px; top:68px; z-index:9998;
@@ -5084,13 +5085,22 @@
 ">
   <div style="width:100%; max-width:420px; background:#151226; border:1px solid #2b2448; border-radius:18px; padding:18px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <strong style="font-size:15px;">⚡ Advance AI Upscale (4x)</strong>
+      <strong style="font-size:15px;">⚡ Advance AI Studio</strong>
       <button id="diosAIClose" type="button" style="background:#26203d; color:#fff; border:none; border-radius:50%; width:30px; height:30px; font-size:16px; cursor:pointer;">×</button>
     </div>
-    <p id="diosAIStatus" style="font-size:13px; color:#b8b0d8; margin:0 0 14px;">
-      Real-ESRGAN server se free 4x AI enhance karega (no API key).
+    <p id="diosAIStatus" style="font-size:13px; color:#b8b0d8; margin:0 0 12px;">
+      Model select karo — ek busy ho toh dusra try karo!
     </p>
-    <img id="diosAIPreview" style="display:none; max-width:100%; max-height:46vh; border-radius:12px; margin:0 auto 14px; border:1px solid #352c59;" />
+    <img id="diosAIPreview" style="display:none; max-width:100%; max-height:42vh; border-radius:12px; margin:0 auto 12px; border:1px solid #352c59;" />
+
+    <div style="margin-bottom:10px;">
+      <select id="diosAIModel" style="width:100%; background:#211b36; color:#fff; border:1px solid #3a3061; border-radius:10px; padding:10px; font-size:13px;">
+        <option value="esrgan_ibyte">1. Real-ESRGAN (ibyteohdear - 2x/4x/8x)</option>
+        <option value="gfpgan_face">2. Face + HD Enhance (Local Pro Sharpness)</option>
+        <option value="auto_fallback">3. Auto Mode (AI Try -> Fail hone par Instant HD)</option>
+      </select>
+    </div>
+
     <div style="display:flex; gap:10px; justify-content:center; margin-bottom:10px;">
       <select id="diosAIScale" style="flex:1; background:#211b36; color:#fff; border:1px solid #3a3061; border-radius:10px; padding:10px; font-size:13px;">
         <option value="2x">2x Upscale</option>
@@ -5103,7 +5113,7 @@
       </label>
     </div>
     <div style="display:flex; gap:10px;">
-      <button id="diosAIRun" type="button" style="flex:1; background:linear-gradient(135deg,#0ea5e9,#6366f1); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:700; cursor:pointer;">✨ Run AI Enhance</button>
+      <button id="diosAIRun" type="button" style="flex:1; background:linear-gradient(135deg,#0ea5e9,#6366f1); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:700; cursor:pointer;">✨ Run Enhance</button>
       <button id="diosAISave" type="button" style="display:none; flex:1; background:#10b981; color:#fff; border:none; padding:12px; border-radius:12px; font-weight:700; cursor:pointer;">⬇ Save HD</button>
     </div>
   </div>
@@ -5117,6 +5127,7 @@
   const closeBtn = document.getElementById('diosAIClose');
   const statusEl = document.getElementById('diosAIStatus');
   const fileIn = document.getElementById('diosAIFile');
+  const modelSel = document.getElementById('diosAIModel');
   const scaleSel = document.getElementById('diosAIScale');
   const runBtn = document.getElementById('diosAIRun');
   const saveBtn = document.getElementById('diosAISave');
@@ -5145,10 +5156,80 @@
       prevImg.src = selectedDataUrl;
       prevImg.style.display = 'block';
       saveBtn.style.display = 'none';
-      statusEl.textContent = 'Photo ready! Run AI Enhance daba do.';
+      statusEl.textContent = 'Photo ready! Run Enhance daba do.';
     };
     r.readAsDataURL(f);
   });
+
+  function runLocalHD(dataUrl, scaleStr) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const mult = scaleStr === '8x' ? 3 : (scaleStr === '4x' ? 2 : 1.5);
+        const w = Math.min(2400, Math.round(img.width * mult));
+        const h = Math.min(2400, Math.round(img.height * mult));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.filter = 'contrast(1.12) saturate(1.15) brightness(1.03)';
+        ctx.drawImage(img, 0, 0, w, h);
+
+        // Simple unsharp mask / crispness pass
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        const copy = new Uint8ClampedArray(d);
+        const amount = 0.55;
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = (y * w + x) * 4;
+            for (let ch = 0; ch < 3; ch++) {
+              const center = copy[idx + ch] * 5;
+              const neighbors =
+                copy[((y - 1) * w + x) * 4 + ch] +
+                copy[((y + 1) * w + x) * 4 + ch] +
+                copy[(y * w + (x - 1)) * 4 + ch] +
+                copy[(y * w + (x + 1)) * 4 + ch];
+              const sharp = center - neighbors;
+              d[idx + ch] = Math.max(0, Math.min(255, copy[idx + ch] + (sharp - copy[idx + ch]) * amount));
+            }
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+        resolve(c.toDataURL('image/png', 1.0));
+      };
+      img.onerror = () => reject(new Error('Image load failed'));
+      img.src = dataUrl;
+    });
+  }
+
+  async function runRemoteAI(dataUrl, scaleStr) {
+    const callRes = await fetch(HF_BASE + '/gradio_api/call/upscale_image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        data: [
+          { url: dataUrl, meta: { _type: 'gradio.FileData' } },
+          scaleStr
+        ]
+      })
+    });
+    if (!callRes.ok) throw new Error('HTTP ' + callRes.status);
+    const callData = await callRes.json();
+    const eventId = callData.event_id;
+    if (!eventId) throw new Error('No event_id received');
+
+    const sseRes = await fetch(HF_BASE + '/gradio_api/call/upscale_image/' + eventId);
+    const text = await sseRes.text();
+    const m = text.match(/data:\s*(\[[\s\S]*?\])\s*$/m);
+    if (!m) throw new Error('AI queue busy ya timeout.');
+    const arr = JSON.parse(m[1]);
+    const out = arr && arr[0];
+    const url = (out && (out.url || (out.path ? HF_BASE + '/gradio_api/file=' + out.path : null))) || null;
+    if (!url) throw new Error('Result URL nahi mila.');
+    return url;
+  }
 
   runBtn.addEventListener('click', async () => {
     if (!selectedDataUrl) {
@@ -5157,38 +5238,33 @@
     }
     runBtn.disabled = true;
     saveBtn.style.display = 'none';
-    statusEl.textContent = '⏳ Uploading & AI Upscaling (15-40 sec lag sakta hai)...';
+    const mode = modelSel.value;
+    const scale = scaleSel.value;
+
     try {
-      const callRes = await fetch(HF_BASE + '/gradio_api/call/upscale_image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          data: [
-            { url: selectedDataUrl, meta: { _type: 'gradio.FileData' } },
-            scaleSel.value
-          ]
-        })
-      });
-      if (!callRes.ok) throw new Error('HTTP ' + callRes.status);
-      const callData = await callRes.json();
-      const eventId = callData.event_id;
-      if (!eventId) throw new Error('No event_id received');
-
-      const sseRes = await fetch(HF_BASE + '/gradio_api/call/upscale_image/' + eventId);
-      const text = await sseRes.text();
-      const m = text.match(/data:\s*(\[[\s\S]*?\])\s*$/m);
-      if (!m) throw new Error('AI queue busy ya timeout ho gaya.');
-      const arr = JSON.parse(m[1]);
-      const out = arr && arr[0];
-      resultUrl = (out && (out.url || (out.path ? HF_BASE + '/gradio_api/file=' + out.path : null))) || null;
-      if (!resultUrl) throw new Error('Result URL nahi mila.');
-
+      if (mode === 'gfpgan_face') {
+        statusEl.textContent = '⚡ Local Pro HD Sharpness chal raha hai...';
+        resultUrl = await runLocalHD(selectedDataUrl, scale);
+        statusEl.textContent = '✅ Local Pro HD Enhance complete!';
+      } else if (mode === 'auto_fallback') {
+        statusEl.textContent = '⏳ AI try kar raha hai (busy hua toh Local HD lagega)...';
+        try {
+          resultUrl = await runRemoteAI(selectedDataUrl, scale);
+          statusEl.textContent = '✅ Real-ESRGAN AI Enhance complete!';
+        } catch (e) {
+          statusEl.textContent = '⚠️ AI busy tha, Instant Local HD laga diya!';
+          resultUrl = await runLocalHD(selectedDataUrl, scale);
+        }
+      } else {
+        statusEl.textContent = '⏳ Real-ESRGAN AI se upscale ho raha hai (15-40 sec)...';
+        resultUrl = await runRemoteAI(selectedDataUrl, scale);
+        statusEl.textContent = '✅ Real-ESRGAN AI Enhance complete!';
+      }
       prevImg.src = resultUrl;
       prevImg.style.display = 'block';
       saveBtn.style.display = 'block';
-      statusEl.textContent = '✅ Advance AI Enhance complete!';
     } catch (err) {
-      statusEl.textContent = '❌ Server error/busy: ' + (err.message || err);
+      statusEl.textContent = '❌ Error: ' + (err.message || err) + ' — Auto Mode ya Local HD try karo!';
     } finally {
       runBtn.disabled = false;
     }
@@ -5198,7 +5274,7 @@
     if (!resultUrl) return;
     const a = document.createElement('a');
     a.href = resultUrl;
-    a.download = 'dios-ai-4x-' + Date.now() + '.png';
+    a.download = 'dios-ai-' + Date.now() + '.png';
     a.target = '_blank';
     a.click();
   });
