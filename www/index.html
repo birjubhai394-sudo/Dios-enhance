@@ -4821,5 +4821,44 @@
   })();
 </script>
 
+
+<script id="diosDlDebugJS">
+  (function(){
+    function pop(msg) {
+      let el = document.getElementById('diosDbgBox');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'diosDbgBox';
+        el.style.cssText = 'position:fixed;top:60px;left:10px;right:10px;background:#000e;color:#0f0;font:11px monospace;padding:8px;border:1px solid #0f0;border-radius:8px;z-index:9999999;word-break:break-all;pointer-events:none;';
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+    }
+
+    window.addEventListener('click', function(e) {
+      const btn = e.target.closest('button, [role="button"], .icon-btn, a');
+      if (!btn) {
+        pop('CLICK: ' + e.target.tagName + ' | id=' + (e.target.id||'-'));
+        return;
+      }
+      const r = btn.getBoundingClientRect();
+      pop(
+        'BTN: ' + (btn.innerText||'icon').trim().slice(0,18) +
+        ' | id=' + (btn.id||'-') +
+        ' | cls=' + String(btn.className||'').slice(0,22) +
+        ' | top=' + Math.round(r.top) +
+        ' | left=' + Math.round(r.left) +
+        ' | navShare=' + (!!navigator.share) +
+        ' | img=' + (!!document.getElementById('photoImg')) +
+        ' | cv=' + (!!document.querySelector('canvas'))
+      );
+    }, true);
+
+    window.addEventListener('error', function(e) {
+      pop('JS ERROR: ' + (e.message || 'unknown'));
+    });
+  })();
+</script>
+
 </body>
 </html>
