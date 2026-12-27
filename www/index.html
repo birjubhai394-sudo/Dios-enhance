@@ -4723,12 +4723,14 @@
 
 
 
+
+
+
 <script id="diosPinchZoomJS">
   (function(){
-    let scale = 1;
-    let tx = 0, ty = 0;
-    let startDist = 0, startScale = 1;
-    let startX = 0, startY = 0, startTx = 0, startTy = 0;
+    let scale = 1, tx = 0, ty = 0;
+    let lastDist = 0;
+    let lastX = 0, lastY = 0;
     let mode = 'none';
     let lastTap = 0;
 
@@ -4767,8 +4769,7 @@
         e.preventDefault();
         e.stopImmediatePropagation();
         mode = 'pinch';
-        startDist = Math.max(10, dist(e.touches[0], e.touches[1]));
-        startScale = scale;
+        lastDist = dist(e.touches[0], e.touches[1]);
       } else if (e.touches.length === 1) {
         const now = Date.now();
         if (now - lastTap < 260 && mode !== 'pinch') {
@@ -4782,10 +4783,8 @@
         lastTap = now;
         if (scale > 1.05) {
           mode = 'pan';
-          startX = e.touches[0].clientX;
-          startY = e.touches[0].clientY;
-          startTx = tx;
-          startTy = ty;
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
         }
       }
     }, { passive: false, capture: true });
@@ -4795,28 +4794,34 @@
       if (e.touches.length === 2 && mode === 'pinch') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        const d = Math.max(10, dist(e.touches[0], e.touches[1]));
-        scale = Math.max(1, Math.min(5, startScale * (d / startDist)));
-        if (scale <= 1.02) { tx = 0; ty = 0; }
+        const d = dist(e.touches[0], e.touches[1]);
+        if (lastDist > 10 && d > 10) {
+          const factor = d / lastDist;
+          scale = Math.max(1, Math.min(5, scale * factor));
+          if (scale <= 1.02) { tx = 0; ty = 0; }
+        }
+        lastDist = d;
         apply();
       } else if (e.touches.length === 1 && mode === 'pan' && scale > 1.05) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        tx = startTx + (e.touches[0].clientX - startX);
-        ty = startTy + (e.touches[0].clientY - startY);
+        const dx = e.touches[0].clientX - lastX;
+        const dy = e.touches[0].clientY - lastY;
+        tx += dx;
+        ty += dy;
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
         apply();
       }
     }, { passive: false, capture: true });
 
     window.addEventListener('touchend', function(e) {
-      if (e.touches.length === 0) {
-        mode = 'none';
-        startDist = 0;
-        apply();
-      } else if (e.touches.length === 1 && mode === 'pinch') {
-        mode = 'none';
-        startDist = 0;
-        apply();
+      if (e.touches.length < 2) lastDist = 0;
+      if (e.touches.length === 0) mode = 'none';
+      if (e.touches.length === 1 && mode === 'pinch') {
+        mode = scale > 1.05 ? 'pan' : 'none';
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
       }
     }, { passive: true, capture: true });
   })();
