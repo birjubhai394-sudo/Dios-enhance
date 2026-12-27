@@ -4868,5 +4868,202 @@
   })();
 </script>
 
+
+<button id="dios3DBtn" type="button" style="
+  position:fixed; right:14px; top:68px; z-index:9998;
+  background:linear-gradient(135deg,#7c3aed,#ec4899);
+  color:#fff; border:none; border-radius:22px;
+  padding:8px 14px; font-weight:700; font-size:12px;
+  box-shadow:0 6px 18px rgba(124,58,237,0.55);
+  cursor:pointer;
+">✨ 3D Look</button>
+
+<div id="dios3DModal" style="
+  display:none; position:fixed; inset:0; z-index:10000;
+  background:radial-gradient(circle at center,#1d1433 0%,#07050c 80%);
+  flex-direction:column; align-items:center; justify-content:space-between;
+  padding:18px 14px 24px; box-sizing:border-box; color:#fff;
+  font-family:system-ui,-apple-system,sans-serif;
+">
+  <div style="width:100%; display:flex; align-items:center; justify-content:space-between;">
+    <div style="font-size:16px; font-weight:700;">✨ 3D Photo Studio</div>
+    <button id="dios3DClose" type="button" style="
+      background:#272038; color:#fff; border:none; border-radius:50%;
+      width:34px; height:34px; font-size:18px; cursor:pointer;
+    ">×</button>
+  </div>
+
+  <div id="dios3DPreviewWrap" style="
+    flex:1; width:100%; display:flex; align-items:center; justify-content:center;
+    perspective:900px; overflow:hidden; margin:12px 0;
+  ">
+    <canvas id="dios3DCanvas" style="
+      max-width:94%; max-height:60vh; border-radius:16px;
+      box-shadow:0 24px 50px rgba(0,0,0,0.85), 0 0 28px rgba(139,92,246,0.35);
+      transition:transform 0.1s ease-out;
+    "></canvas>
+    <div id="dios3DEmpty" style="text-align:center; color:#b8b0d0; font-size:14px;">
+      Neeche se koi bhi photo select karo<br>turant 3D Look mein ban jayegi!
+    </div>
+  </div>
+
+  <div style="width:100%; display:flex; flex-direction:column; gap:10px;">
+    <div style="display:flex; align-items:center; gap:10px; font-size:12px; color:#d4ccf0;">
+      <span>Tilt</span>
+      <input id="dios3DTilt" type="range" min="-20" max="20" value="10" style="flex:1;">
+      <span>Depth</span>
+      <input id="dios3DDepth" type="range" min="0" max="40" value="18" style="flex:1;">
+    </div>
+    <div style="display:flex; gap:10px;">
+      <label style="
+        flex:1; text-align:center; background:#2a2240; color:#fff;
+        padding:12px; border-radius:12px; font-weight:600; font-size:14px; cursor:pointer;
+      ">
+        📷 Choose Photo
+        <input id="dios3DFile" type="file" accept="image/*" style="display:none;">
+      </label>
+      <button id="dios3DSave" type="button" style="
+        flex:1; background:linear-gradient(135deg,#7c3aed,#ec4899); color:#fff;
+        border:none; padding:12px; border-radius:12px; font-weight:700; font-size:14px; cursor:pointer;
+      ">⬇ Save 3D</button>
+    </div>
+  </div>
+</div>
+<!-- /dios3DModal -->
+
+<script id="dios3DToolJS">
+(function(){
+  const btn = document.getElementById('dios3DBtn');
+  const modal = document.getElementById('dios3DModal');
+  const closeBtn = document.getElementById('dios3DClose');
+  const fileIn = document.getElementById('dios3DFile');
+  const canvas = document.getElementById('dios3DCanvas');
+  const emptyMsg = document.getElementById('dios3DEmpty');
+  const tiltIn = document.getElementById('dios3DTilt');
+  const depthIn = document.getElementById('dios3DDepth');
+  const saveBtn = document.getElementById('dios3DSave');
+  const ctx = canvas.getContext('2d');
+  let loadedImg = null;
+
+  function render3D() {
+    if (!loadedImg) return;
+    emptyMsg.style.display = 'none';
+    canvas.style.display = 'block';
+
+    const maxW = 1080;
+    const scale = Math.min(1, maxW / loadedImg.width);
+    const iw = Math.round(loadedImg.width * scale);
+    const ih = Math.round(loadedImg.height * scale);
+    const pad = Math.round(Math.max(iw, ih) * 0.14);
+
+    canvas.width = iw + pad * 2;
+    canvas.height = ih + pad * 2;
+
+    const tilt = Number(tiltIn.value) || 0;
+    const depth = Number(depthIn.value) || 18;
+
+    // 1. Dark radial 3D backdrop
+    const bg = ctx.createRadialGradient(
+      canvas.width / 2, canvas.height / 2, iw * 0.1,
+      canvas.width / 2, canvas.height / 2, canvas.width * 0.8
+    );
+    bg.addColorStop(0, '#2a1b4e');
+    bg.addColorStop(1, '#090612');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // 2. 3D Extrusion / Thickness layers
+    const x = pad, y = pad;
+    const rx = tilt * 0.35;
+    for (let i = depth; i >= 1; i--) {
+      ctx.save();
+      ctx.fillStyle = `rgba(15, 10, 28, ${0.18 + (1 - i / (depth + 1)) * 0.5})`;
+      const ox = i * (tilt >= 0 ? -0.9 : 0.9);
+      const oy = i * 1.1;
+      roundRect(ctx, x + ox, y + oy, iw, ih, 26);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. Purple rim glow & drop shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(139, 92, 246, 0.65)';
+    ctx.shadowBlur = 42;
+    roundRect(ctx, x, y, iw, ih, 26);
+    ctx.fillStyle = '#000';
+    ctx.fill();
+    ctx.restore();
+
+    // 4. Crisp photo with slight pop contrast
+    ctx.save();
+    roundRect(ctx, x, y, iw, ih, 26);
+    ctx.clip();
+    ctx.filter = 'contrast(1.08) saturate(1.14)';
+    ctx.drawImage(loadedImg, x, y, iw, ih);
+    ctx.restore();
+
+    // 5. Subtle 3D glass border highlight
+    ctx.save();
+    roundRect(ctx, x, y, iw, ih, 26);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.stroke();
+    ctx.restore();
+
+    // Live CSS perspective preview on canvas element
+    canvas.style.transform = `rotateY(${rx}deg) rotateX(4deg)`;
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  btn.addEventListener('click', () => {
+    modal.style.display = 'flex';
+    const current = document.getElementById('photoImg');
+    if (!loadedImg && current && current.src && current.naturalWidth > 0) {
+      loadedImg = current;
+      render3D();
+    } else if (!loadedImg) {
+      canvas.style.display = 'none';
+      emptyMsg.style.display = 'block';
+    }
+  });
+
+  closeBtn.addEventListener('click', () => {
+    modal.style.display = 'none';
+  });
+
+  fileIn.addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const im = new Image();
+    im.onload = () => { loadedImg = im; render3D(); };
+    im.src = URL.createObjectURL(f);
+  });
+
+  tiltIn.addEventListener('input', render3D);
+  depthIn.addEventListener('input', render3D);
+
+  saveBtn.addEventListener('click', () => {
+    if (!loadedImg) return alert('Pehle photo select karo!');
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png', 1.0);
+    a.download = 'dios-3d-' + Date.now() + '.png';
+    a.click();
+  });
+})();
+</script>
+
 </body>
 </html>
