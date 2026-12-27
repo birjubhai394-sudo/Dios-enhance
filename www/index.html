@@ -4169,112 +4169,14 @@
 
 
 
-<script id="diosCropLoaderJS">
-  (function(){
-    let hideTimer = null;
-
-    function showCropLoading() {
-      const ov = document.getElementById('diosProgOverlay');
-      const bar = document.getElementById('diosProgBar');
-      const num = document.getElementById('diosProgPct');
-      const lbl = document.getElementById('diosProgText');
-      if (ov) ov.style.display = 'flex';
-      if (bar) bar.style.width = '65%';
-      if (num) num.textContent = 'Crop';
-      if (lbl) lbl.textContent = 'Cropping photo...';
-
-      clearTimeout(hideTimer);
-      // Safety auto-hide if image finishes fast or doesn't trigger onload
-      hideTimer = setTimeout(hideCropLoading, 3000);
-    }
-
-    function hideCropLoading() {
-      const ov = document.getElementById('diosProgOverlay');
-      if (ov) ov.style.display = 'none';
-      clearTimeout(hideTimer);
-    }
-
-    // Listen for Crop / Apply Crop button clicks
-    document.addEventListener('click', function(e) {
-      const btn = e.target.closest('button, .ed-chip, .chip, div');
-      if (!btn) return;
-      const txt = (btn.innerText || btn.textContent || '').trim().toLowerCase();
-      if (txt === 'apply crop' || txt === 'crop done' || txt === 'done crop' || txt === 'apply' && document.body.innerText.toLowerCase().includes('crop')) {
-        showCropLoading();
-        const img = document.getElementById('photoImg');
-        if (img) {
-          const prevSrc = img.src;
-          const check = setInterval(() => {
-            if (img.src !== prevSrc) {
-              clearInterval(check);
-              hideCropLoading();
-            }
-          }, 120);
-          setTimeout(() => clearInterval(check), 3200);
-        }
-      }
-    }, true);
-  })();
-</script>
 
 
 
 
 
 
-<script id="diosGlobalActionLoaderJS">
-  (function(){
-    let loaderTimer = null;
-    let busy = false;
 
-    function trigger1SecLoader(label) {
-      const ov = document.getElementById('diosProgOverlay');
-      const bar = document.getElementById('diosProgBar');
-      const num = document.getElementById('diosProgPct');
-      const lbl = document.getElementById('diosProgText');
-      if (!ov) return;
 
-      // Avoid clashing with 4K Enhancer's own longer progress
-      if (lbl && (lbl.textContent || '').includes('4K') && ov.style.display === 'flex') return;
-
-      busy = true;
-      clearTimeout(loaderTimer);
-      ov.style.display = 'flex';
-      if (num) num.textContent = 'AI';
-      if (lbl) lbl.textContent = label || 'Applying effect...';
-      if (bar) {
-        bar.style.transition = 'none';
-        bar.style.width = '10%';
-        requestAnimationFrame(() => {
-          bar.style.transition = 'width 0.9s linear';
-          bar.style.width = '100%';
-        });
-      }
-
-      loaderTimer = setTimeout(() => {
-        ov.style.display = 'none';
-        busy = false;
-      }, 1000);
-    }
-
-    // Trigger 1s loader on effect/filter/style/tool button clicks
-    document.addEventListener('click', function(e) {
-      const btn = e.target.closest('button, .ed-chip, .chip, .tool-btn, .effect-item, [data-effect], [data-filter]');
-      if (!btn) return;
-      if (btn.closest('#diosProgOverlay')) return;
-
-      const txt = (btn.innerText || btn.textContent || '').trim();
-      if (!txt || txt.length > 28) return;
-
-      const lower = txt.toLowerCase();
-      // Skip navigation tabs, cancel/close, undo/redo, 4K (has its own 0-100% loader)
-      const skip = ['cancel', 'close', 'x', 'back', 'save', 'download', 'share', 'undo', 'redo', '4k', '4k ai', '4k enhance', 'tools', 'effects', 'retouch', 'remove bg', 'stickers', 'sticker'];
-      if (skip.includes(lower)) return;
-
-      trigger1SecLoader('Applying ' + txt + '...');
-    }, true);
-  })();
-</script>
 
 
 <style id="diosFreeManualZoomCSS">
@@ -4373,6 +4275,134 @@
         isDragging = false;
       }
     }, { capture: true });
+  })();
+</script>
+
+
+<script id="diosCropAndEffectLoaderJS">
+  (function(){
+    let activeTimer = null;
+    let checkInterval = null;
+
+    function getOverlayEls() {
+      return {
+        ov:  document.getElementById('diosProgOverlay'),
+        bar: document.getElementById('diosProgBar'),
+        num: document.getElementById('diosProgPct'),
+        lbl: document.getElementById('diosProgText')
+      };
+    }
+
+    function hideLoader() {
+      const { ov, bar } = getOverlayEls();
+      if (bar) {
+        bar.style.transition = 'width 0.15s ease';
+        bar.style.width = '100%';
+      }
+      setTimeout(() => {
+        if (ov) ov.style.display = 'none';
+      }, 150);
+      clearTimeout(activeTimer);
+      clearInterval(checkInterval);
+    }
+
+    function showCropLoader() {
+      const { ov, bar, num, lbl } = getOverlayEls();
+      if (!ov) return;
+      clearTimeout(activeTimer);
+      clearInterval(checkInterval);
+
+      const img = document.getElementById('photoImg');
+      const prevSrc = img ? img.src : '';
+
+      ov.style.display = 'flex';
+      if (num) num.textContent = 'Crop';
+      if (lbl) lbl.textContent = 'Cropping photo...';
+      if (bar) {
+        bar.style.transition = 'none';
+        bar.style.width = '15%';
+        requestAnimationFrame(() => {
+          bar.style.transition = 'width 1.5s ease-out';
+          bar.style.width = '82%';
+        });
+      }
+
+      // Wait until photo src actually updates after crop
+      checkInterval = setInterval(() => {
+        if (img && img.src && img.src !== prevSrc) {
+          hideLoader();
+        }
+      }, 100);
+
+      // Safety fallback (15s) in case crop doesn't change src
+      activeTimer = setTimeout(hideLoader, 15000);
+    }
+
+    function showEffectLoader(name) {
+      const { ov, bar, num, lbl } = getOverlayEls();
+      if (!ov) return;
+      // Don't interrupt 4K Enhance's own 0-100% progress
+      if (lbl && (lbl.textContent || '').includes('4K') && ov.style.display === 'flex') return;
+
+      clearTimeout(activeTimer);
+      clearInterval(checkInterval);
+
+      ov.style.display = 'flex';
+      if (num) num.textContent = 'FX';
+      if (lbl) lbl.textContent = name ? ('Applying ' + name + '...') : 'Applying effect...';
+      if (bar) {
+        bar.style.transition = 'none';
+        bar.style.width = '10%';
+        requestAnimationFrame(() => {
+          bar.style.transition = 'width 0.9s linear';
+          bar.style.width = '100%';
+        });
+      }
+
+      activeTimer = setTimeout(() => {
+        ov.style.display = 'none';
+      }, 1000);
+    }
+
+    document.addEventListener('click', function(e) {
+      const el = e.target.closest('button, .ed-chip, .chip, .tool-btn, .effect-item, [data-effect], [data-filter], div');
+      if (!el || el.closest('#diosProgOverlay')) return;
+
+      const txt = (el.innerText || el.textContent || '').trim();
+      const lower = txt.toLowerCase();
+      if (!txt || txt.length > 26) return;
+
+      // 1) Crop Apply / Done -> waits for actual img.src change
+      if (
+        lower === 'apply crop' ||
+        lower === 'crop done' ||
+        lower === 'done crop' ||
+        (lower === 'apply' && document.body.innerText.toLowerCase().includes('crop'))
+      ) {
+        showCropLoader();
+        return;
+      }
+
+      // 2) Effects / Filters / Styles / Apply -> 1s smooth loader
+      const skip = [
+        'cancel', 'close', 'x', 'back', 'save', 'download', 'share',
+        'undo', 'redo', '4k', '4k ai', '4k enhance',
+        'tools', 'effects', 'retouch', 'remove bg', 'stickers', 'sticker'
+      ];
+      if (skip.includes(lower)) return;
+
+      const knownEffects = [
+        'original', 'crisp', 'cinema', 'b&w', 'pop', 'vintage', 'vivid',
+        'warm', 'cool', 'dramatic', 'cyberpunk', 'anime', 'sunset', 'snow', 'apply'
+      ];
+      const isEffectNode =
+        knownEffects.includes(lower) ||
+        el.matches('button, .ed-chip, .chip, .effect-item, [data-effect], [data-filter]');
+
+      if (isEffectNode) {
+        showEffectLoader(lower === 'apply' ? 'effect' : txt);
+      }
+    }, true);
   })();
 </script>
 
