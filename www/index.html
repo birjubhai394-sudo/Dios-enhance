@@ -4467,7 +4467,11 @@
 
 
 
-<style id="diosRectPhotoZoomCSS">
+
+
+
+
+<style id="diosWindowZoomCSS">
   #photoImg {
     touch-action: none !important;
     transform-origin: center center !important;
@@ -4475,34 +4479,28 @@
     will-change: transform;
   }
 </style>
-<script id="diosRectPhotoZoomJS">
+<script id="diosWindowZoomJS">
   (function(){
     let scale = 1, lastScale = 1;
     let tx = 0, ty = 0, lastTx = 0, lastTy = 0;
     let startDist = 0, startX = 0, startY = 0;
-    let isDragging = false, lastTap = 0, isZooming = false;
+    let isDragging = false, isZooming = false, lastTap = 0;
 
     function getImg() {
-      return document.getElementById('photoImg');
+      const im = document.getElementById('photoImg');
+      if (im && im.offsetParent !== null) return im;
+      const cv = document.querySelector('canvas');
+      if (cv && cv.offsetParent !== null) return cv;
+      return im;
     }
 
     function getDist(t) {
       return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     }
 
-    function apply(img) {
-      img.style.setProperty('transform', `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`, 'important');
-    }
-
-    function reset(img) {
-      scale = lastScale = 1;
-      tx = ty = lastTx = lastTy = 0;
-      apply(img);
-    }
-
-    function isInsidePhotoRect(touch, img) {
-      if (!img || !touch) return false;
-      const r = img.getBoundingClientRect();
+    function isInsideRect(touch, el) {
+      if (!el || !touch) return false;
+      const r = el.getBoundingClientRect();
       return (
         touch.clientX >= r.left &&
         touch.clientX <= r.right &&
@@ -4511,16 +4509,27 @@
       );
     }
 
-    document.addEventListener('touchstart', function(e) {
-      if (e.target.closest('button, .toolbar, .bottom-bar, nav, input, #diosProgOverlay')) return;
-      const img = getImg();
-      if (!img || img.offsetParent === null) return;
+    function apply(el) {
+      if (!el) return;
+      el.style.setProperty('transform', `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`, 'important');
+    }
 
+    function reset(el) {
+      scale = lastScale = 1;
+      tx = ty = lastTx = lastTy = 0;
+      apply(el);
+    }
+
+    window.addEventListener('touchstart', function(e) {
+      if (e.target.closest('button, .toolbar, .bottom-bar, nav, input, #diosProgOverlay')) return;
+      const el = getImg();
+      if (!el) return;
       const t0 = e.touches[0];
-      if (!isInsidePhotoRect(t0, img)) return;
+      if (!isInsideRect(t0, el)) return;
 
       if (e.touches.length === 2) {
         e.preventDefault();
+        e.stopImmediatePropagation();
         startDist = getDist(e.touches);
         lastScale = scale;
         isDragging = false;
@@ -4528,7 +4537,7 @@
       } else if (e.touches.length === 1) {
         const now = Date.now();
         if (now - lastTap < 280) {
-          reset(img);
+          reset(el);
           lastTap = 0;
           return;
         }
@@ -4543,25 +4552,27 @@
       }
     }, { passive: false, capture: true });
 
-    document.addEventListener('touchmove', function(e) {
-      const img = getImg();
-      if (!img || (!isZooming && !isDragging)) return;
+    window.addEventListener('touchmove', function(e) {
+      const el = getImg();
+      if (!el || (!isZooming && !isDragging)) return;
 
       if (e.touches.length === 2 && startDist > 0) {
         e.preventDefault();
+        e.stopImmediatePropagation();
         const dist = getDist(e.touches);
         scale = Math.max(1, Math.min(6, lastScale * (dist / startDist)));
         if (scale === 1) { tx = 0; ty = 0; }
-        apply(img);
+        apply(el);
       } else if (e.touches.length === 1 && isDragging && scale > 1) {
         e.preventDefault();
+        e.stopImmediatePropagation();
         tx = lastTx + (e.touches[0].clientX - startX);
         ty = lastTy + (e.touches[0].clientY - startY);
-        apply(img);
+        apply(el);
       }
     }, { passive: false, capture: true });
 
-    document.addEventListener('touchend', function(e) {
+    window.addEventListener('touchend', function(e) {
       if (e.touches.length < 2) {
         lastScale = scale;
         startDist = 0;
