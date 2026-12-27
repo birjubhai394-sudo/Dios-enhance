@@ -111,7 +111,12 @@
   .cm-bot{padding:12px 16px 24px;background:#101014;border-top:1px solid #262630;display:flex;gap:8px;justify-content:center;}
   .cm-r{background:#272732;border:1px solid rgba(255,255,255,.1);color:#fff;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
   .cm-r.act{background:linear-gradient(90deg,#e81cff,#9353f5);border:none;}
+  .pd-icon-btn{width:46px !important;height:42px !important;padding:0 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;border-radius:14px !important;}
 </style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#060609">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 
@@ -181,7 +186,7 @@
       <button class="tg-item" onclick="closeToolsGrid();setEdShape('24px')"><svg viewBox="0 0 24 24"><path d="M12 3l9 18H3L12 3z"/></svg><span>Shape Crop</span></button>
       <button class="tg-item" onclick="closeToolsGrid();tgDispersion()"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5L12 3z"/></svg><span>Dispersion</span></button>
       <button class="tg-item" onclick="closeToolsGrid();tgClone()"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><circle cx="16" cy="12" r="4"/></svg><span>Clone</span></button>
-      <button class="tg-item" onclick="closeToolsGrid();tgApplyFilter('invert(1) contrast(1.1)','AI Invert!')"><svg viewBox="0 0 24 24"><path d="M15 4V2m0 14v-2M8 9h2m10 0h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9"/></svg><span>AI Replace</span></button>
+      <button class="tg-item" onclick="if(typeof closeToolsGrid==="function")closeToolsGrid();openColorReplaceDrawer();"><svg viewBox="0 0 24 24"><path d="M15 4V2m0 14v-2M8 9h2m10 0h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9"/></svg><span>AI Replace</span></button>
       <button class="tg-item" onclick="closeToolsGrid();tgStretch()"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span>Stretch</span></button>
       <button class="tg-item" onclick="closeToolsGrid();tgMotion()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span>Motion</span></button>
       <button class="tg-item" onclick="closeToolsGrid();tgVignette()"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/></svg><span>Selection</span></button>
@@ -1078,6 +1083,2515 @@
       applyPZ();
       if(typeof _origOp === 'function') _origOp(u, f);
     };
+  })();
+</script>
+
+
+<script>
+  /* FIX: REAL REMOVE BG TOOL */
+  const _origOpenEdToolRmbg = window.openEdTool;
+  window.openEdTool = function(tool, el){
+    const t = String(tool || '').toLowerCase();
+    if(t === 'removebg' || t === 'remove_bg' || t === 'bg' || t === 'rmbg'){
+      if(el){document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+      if(typeof closeToolsGrid === 'function') closeToolsGrid();
+      const dr=document.getElementById('edDrawer'), ct=document.getElementById('edDrawerContent');
+      dr.classList.add('show');
+      ct.innerHTML=`<div class="ed-row">
+        <button class="ed-chip gold" onclick="openCutoutModal()">Brush Erase</button>
+        <button class="ed-chip" onclick="autoRemoveBgModal()">Auto Remove BG</button>
+        <button class="ed-chip" onclick="openShapeCrop()">Shape Cutout</button>
+        <button class="ed-chip" onclick="document.getElementById('edDrawer').classList.remove('show')">Close</button>
+      </div>`;
+      return;
+    }
+    if(typeof _origOpenEdToolRmbg === 'function') _origOpenEdToolRmbg(tool, el);
+  };
+
+  function autoRemoveBgModal(){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    _openSliders('Auto Remove BG (Color)', [
+      {id:'tol', label:'Strength', min:5, max:120, val:45}
+    ], ()=>{}, v => {
+      bakeCanvas((c, x, orig) => {
+        x.drawImage(orig, 0, 0);
+        const imgData = x.getImageData(0, 0, c.width, c.height);
+        const d = imgData.data;
+        // Pick top-left corner pixel as background color
+        const br = d[0], bg = d[1], bb = d[2];
+        const tol = v.tol * 2.2;
+        for(let i = 0; i < d.length; i += 4){
+          const dr = d[i] - br, dg = d[i+1] - bg, db = d[i+2] - bb;
+          if(Math.sqrt(dr*dr + dg*dg + db*db) < tol){
+            d[i+3] = 0;
+          }
+        }
+        x.putImageData(imgData, 0, 0);
+      });
+      setEdStatus('BG Removed!');
+    });
+  }
+</script>
+
+
+<script>
+  /* FIX: FILTERS / EFFECTS / RETOUCH NEVER STACK IN A LOOP */
+  window._filterOrig = null;
+  const _origOpenPhotoFilter = window.openPhoto;
+  window.openPhoto = function(url, file){
+    window._filterOrig = null;
+    if(typeof _origOpenPhotoFilter === 'function') _origOpenPhotoFilter(url, file);
+  };
+
+  window.tgApplyFilter = function(filterStr, msg){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    if(!window._filterOrig) window._filterOrig = im.src;
+
+    const srcImg = new Image();
+    srcImg.onload = function(){
+      pushHist();
+      const c = document.createElement('canvas');
+      c.width = srcImg.naturalWidth || srcImg.width;
+      c.height = srcImg.naturalHeight || srcImg.height;
+      const x = c.getContext('2d');
+      x.filter = filterStr || 'none';
+      x.drawImage(srcImg, 0, 0, c.width, c.height);
+      c.toBlob(b => {
+        selectedFile = new File([b], 'DIOS_edit.png', {type:'image/png'});
+        im.style.filter = 'none';
+        im.src = URL.createObjectURL(b);
+      }, 'image/png');
+      if(msg) setEdStatus(msg);
+    };
+    srcImg.src = window._filterOrig;
+  };
+</script>
+
+
+<style>
+  #proStickerModal{position:fixed;inset:0;background:#000;z-index:660;display:flex;flex-direction:column;justify-content:space-between;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;}
+  .ps-stage{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#08080a;touch-action:none;}
+  #psImg{max-width:96%;max-height:96%;pointer-events:none;user-select:none;}
+  #psDragStk{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);cursor:grab;user-select:none;line-height:1;touch-action:none;}
+</style>
+<script>
+  /* PRO INTERACTIVE STICKER EDITOR (DRAG + RESIZE + ROTATE + BOUNDARY CLAMP) */
+  function openProStickerModal(emoji){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    const old = document.getElementById('proStickerModal');
+    if(old) old.remove();
+
+    const m = document.createElement('div');
+    m.id = 'proStickerModal';
+    m.innerHTML = `
+      <div class="pt-top">
+        <button class="cm-btn" onclick="document.getElementById('proStickerModal').remove()">Cancel</button>
+        <span style="font-weight:700;font-size:15px;">Move & Resize Sticker</span>
+        <button class="cm-btn done" id="psApplyBtn">Apply</button>
+      </div>
+      <div class="ps-stage" id="psStage">
+        <img id="psImg" src="${im.src}" alt="">
+        <div id="psDragStk">${emoji}</div>
+      </div>
+      <div class="pt-bot">
+        <div class="sl-row"><span>Size</span><input type="range" id="psSize" min="24" max="180" value="84"></div>
+        <div class="sl-row"><span>Rotate</span><input type="range" id="psRot" min="-180" max="180" value="0"></div>
+      </div>`;
+    document.body.appendChild(m);
+
+    const stk = document.getElementById('psDragStk');
+    const sz = document.getElementById('psSize');
+    const rot = document.getElementById('psRot');
+    const stage = document.getElementById('psStage');
+    const psImg = document.getElementById('psImg');
+
+    let st = { x: 0, y: 0, size: 84, rot: 0 };
+
+    function renderStk(){
+      stk.style.fontSize = st.size + 'px';
+      stk.style.transform = `translate(calc(-50% + ${st.x}px), calc(-50% + ${st.y}px)) rotate(${st.rot}deg)`;
+    }
+    renderStk();
+
+    sz.oninput = () => { st.size = parseInt(sz.value); renderStk(); };
+    rot.oninput = () => { st.rot = parseInt(rot.value); renderStk(); };
+
+    let drag = false, sx = 0, sy = 0;
+    stk.onpointerdown = e => { drag = true; sx = e.clientX - st.x; sy = e.clientY - st.y; e.preventDefault(); };
+    stage.onpointermove = e => {
+      if(!drag) return;
+      const ir = psImg.getBoundingClientRect();
+      const tr = stk.getBoundingClientRect();
+      const maxX = Math.max(0, (ir.width - tr.width) / 2);
+      const maxY = Math.max(0, (ir.height - tr.height) / 2);
+      st.x = Math.max(-maxX, Math.min(maxX, e.clientX - sx));
+      st.y = Math.max(-maxY, Math.min(maxY, e.clientY - sy));
+      renderStk();
+    };
+    window.addEventListener('pointerup', () => drag = false);
+
+    document.getElementById('psApplyBtn').onclick = () => {
+      const ir = psImg.getBoundingClientRect();
+      const tr = stk.getBoundingClientRect();
+      const cx = (tr.left + tr.width/2 - ir.left) / ir.width;
+      const cy = (tr.top + tr.height/2 - ir.top) / ir.height;
+      const scale = (psImg.naturalWidth || 1000) / ir.width;
+      const fSize = Math.round(st.size * scale);
+
+      bakeCanvas((c, x, imOrig) => {
+        x.drawImage(imOrig, 0, 0);
+        x.save();
+        x.translate(cx * c.width, cy * c.height);
+        x.rotate(st.rot * Math.PI / 180);
+        x.font = `${fSize}px serif`;
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        x.fillText(emoji, 0, 0);
+        x.restore();
+      });
+      m.remove();
+      setEdStatus('Sticker Applied!');
+    };
+  }
+
+  /* Intercept sticker clicks inside drawer */
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('#edDrawerContent button, #edDrawerContent .ed-chip');
+    if(!btn) return;
+    const t = btn.textContent.trim();
+    if(['🔥','✨','👑','😎','💯'].includes(t)){
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      openProStickerModal(t);
+    }
+  }, true);
+</script>
+
+
+<script>
+  /* FIX: SHAPE CROP NEVER LOCKS ON DIAMOND (ALWAYS FROM ORIGINAL) */
+  window._shapeOrig = null;
+  const _origOpenPhotoShape = window.openPhoto;
+  window.openPhoto = function(url, file){
+    window._shapeOrig = null;
+    if(typeof _origOpenPhotoShape === 'function') _origOpenPhotoShape(url, file);
+  };
+
+  window._cropShape = function(type){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    if(!window._shapeOrig) window._shapeOrig = im.src;
+
+    const srcImg = new Image();
+    srcImg.onload = function(){
+      pushHist();
+      const s = Math.min(srcImg.naturalWidth, srcImg.naturalHeight);
+      const c = document.createElement('canvas');
+      c.width = s; c.height = s;
+      const x = c.getContext('2d');
+      x.clearRect(0, 0, s, s);
+      x.beginPath();
+      if(type === 'circle'){
+        x.arc(s/2, s/2, s/2, 0, Math.PI * 2);
+      } else if(type === 'round'){
+        const r = s * 0.18;
+        if(x.roundRect) x.roundRect(0, 0, s, s, r);
+        else { x.rect(0, 0, s, s); }
+      } else if(type === 'diamond'){
+        x.moveTo(s/2, 0);
+        x.lineTo(s, s/2);
+        x.lineTo(s/2, s);
+        x.lineTo(0, s/2);
+        x.closePath();
+      }
+      x.clip();
+      x.drawImage(srcImg, (srcImg.naturalWidth - s)/2, (srcImg.naturalHeight - s)/2, s, s, 0, 0, s, s);
+      c.toBlob(b => {
+        selectedFile = new File([b], 'DIOS_shape.png', {type: 'image/png'});
+        im.style.filter = 'none';
+        im.src = URL.createObjectURL(b);
+      }, 'image/png');
+      setEdStatus('Shape Cropped!');
+    };
+    srcImg.src = window._shapeOrig;
+  };
+</script>
+
+
+<script>
+  /* SYNC FIX: CROP/EDIT UPDATES BASE IMAGE FOR GLOW, FIT & SHAPE */
+  function _resetOrigCaches(){
+    window._filterOrig = null;
+    window._fitOrig = null;
+    window._shapeOrig = null;
+  }
+
+  const _origBakeCanvas = window.bakeCanvas;
+  window.bakeCanvas = function(fn){
+    _resetOrigCaches();
+    if(typeof _origBakeCanvas === 'function') _origBakeCanvas(fn);
+  };
+
+  const _origApplyManualCrop = window.applyManualCrop;
+  window.applyManualCrop = function(){
+    _resetOrigCaches();
+    if(typeof _origApplyManualCrop === 'function') _origApplyManualCrop();
+  };
+</script>
+
+
+<script>
+  /* REAL-TIME LIVE PREVIEW FOR MOTION BLUR, DISPERSION & TILT SHIFT */
+  let _rtTimer = null;
+  function _liveCanvasPreview(drawFn){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    if(!window._rtBaseSrc) window._rtBaseSrc = im.src;
+    if(_rtTimer) clearTimeout(_rtTimer);
+    _rtTimer = setTimeout(() => {
+      const srcImg = new Image();
+      srcImg.onload = () => {
+        const c = document.createElement('canvas');
+        // Fast preview size so slider stays smooth
+        const maxS = 720;
+        const sc = Math.min(1, maxS / Math.max(srcImg.naturalWidth, srcImg.naturalHeight));
+        c.width = Math.round(srcImg.naturalWidth * sc);
+        c.height = Math.round(srcImg.naturalHeight * sc);
+        const x = c.getContext('2d');
+        drawFn(c, x, srcImg, sc);
+        im.src = c.toDataURL('image/jpeg', 0.88);
+      };
+      srcImg.src = window._rtBaseSrc;
+    }, 30);
+  }
+
+  function _wrapLiveTool(title, items, drawFn, doneMsg){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    window._rtBaseSrc = im.src;
+    _openSliders(title, items, v => {
+      _liveCanvasPreview((c, x, srcImg, sc) => drawFn(c, x, srcImg, v, sc));
+    }, v => {
+      // Restore base and bake full-resolution
+      const origSrc = window._rtBaseSrc;
+      window._rtBaseSrc = null;
+      im.src = origSrc;
+      const fullImg = new Image();
+      fullImg.onload = () => {
+        pushHist();
+        const c = document.createElement('canvas');
+        c.width = fullImg.naturalWidth || fullImg.width;
+        c.height = fullImg.naturalHeight || fullImg.height;
+        const x = c.getContext('2d');
+        drawFn(c, x, fullImg, v, 1);
+        c.toBlob(b => {
+          selectedFile = new File([b], 'DIOS_edit.png', {type:'image/png'});
+          im.src = URL.createObjectURL(b);
+          if(typeof _resetOrigCaches === 'function') _resetOrigCaches();
+        }, 'image/png');
+        setEdStatus(doneMsg);
+      };
+      fullImg.src = origSrc;
+    });
+    // Ensure Cancel restores clean base image
+    const oldCancel = window._psCancel;
+    window._psCancel = () => {
+      if(window._rtBaseSrc){ im.src = window._rtBaseSrc; window._rtBaseSrc = null; }
+      if(typeof oldCancel === 'function') oldCancel();
+    };
+  }
+
+  window.tgMotion = function(){
+    _wrapLiveTool('Motion Blur', [{id:'m',label:'Strength',min:2,max:22,val:8}], (c,x,im,v,sc)=>{
+      x.globalAlpha = 0.45;
+      const step = v.m * sc;
+      for(let i=-3;i<=3;i++) x.drawImage(im, i*step, 0, c.width, c.height);
+      x.globalAlpha = 1;
+    }, 'Motion Applied!');
+  };
+
+  window.tgDispersion = function(){
+    _wrapLiveTool('Dispersion', [{id:'d',label:'Spread',min:4,max:40,val:14}], (c,x,im,v,sc)=>{
+      const d = v.d * sc;
+      x.drawImage(im, 0, 0, c.width, c.height);
+      x.globalAlpha = 0.45; x.drawImage(im, d, -d*0.6, c.width, c.height);
+      x.globalAlpha = 0.35; x.drawImage(im, -d*0.8, d*0.5, c.width, c.height);
+      x.globalAlpha = 1;
+    }, 'Dispersion Applied!');
+  };
+
+  window.tgVignette = function(){
+    _wrapLiveTool('Tilt Shift / Focus', [
+      {id:'st',label:'Darkness',min:20,max:95,val:65},
+      {id:'sz',label:'Focus',min:10,max:50,val:25}
+    ], (c,x,im,v)=>{
+      x.drawImage(im, 0, 0, c.width, c.height);
+      const g = x.createRadialGradient(c.width/2,c.height/2,c.width*(v.sz/100),c.width/2,c.height/2,c.width*0.75);
+      g.addColorStop(0,'rgba(0,0,0,0)');
+      g.addColorStop(1,`rgba(0,0,0,${v.st/100})`);
+      x.fillStyle = g; x.fillRect(0,0,c.width,c.height);
+    }, 'Focus Applied!');
+  };
+</script>
+
+
+<script>
+  /* FIX: FRAME / BORDER DRAWS OUTSIDE THE PHOTO (NEVER CUTS IMAGE) */
+  window._frameOrig = null;
+  const _origBakeFrame = window.bakeCanvas;
+  function _addOuterFrame(color, thicknessRatio){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    if(!window._frameOrig) window._frameOrig = im.src;
+
+    const srcImg = new Image();
+    srcImg.onload = function(){
+      pushHist();
+      const w = srcImg.naturalWidth || srcImg.width;
+      const h = srcImg.naturalHeight || srcImg.height;
+      const pad = Math.max(12, Math.round(Math.min(w, h) * (thicknessRatio || 0.05)));
+      const c = document.createElement('canvas');
+      c.width = w + pad * 2;
+      c.height = h + pad * 2;
+      const x = c.getContext('2d');
+      x.fillStyle = color;
+      x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(srcImg, pad, pad, w, h);
+      c.toBlob(b => {
+        selectedFile = new File([b], 'DIOS_frame.png', {type: 'image/png'});
+        im.style.filter = 'none';
+        im.src = URL.createObjectURL(b);
+      }, 'image/png');
+      setEdStatus('Frame Added!');
+    };
+    srcImg.src = window._frameOrig;
+  }
+
+  /* Intercept Neon / Cyan / Gold frame buttons inside drawer */
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('#edDrawerContent button, #edDrawerContent .ed-chip');
+    if(!btn) return;
+    const t = btn.textContent.trim().toLowerCase();
+    if(t === 'neon'){
+      e.stopImmediatePropagation(); e.preventDefault();
+      _addOuterFrame('#e81cff', 0.06);
+    } else if(t === 'cyan'){
+      e.stopImmediatePropagation(); e.preventDefault();
+      _addOuterFrame('#22d3ee', 0.06);
+    } else if(t === 'gold'){
+      e.stopImmediatePropagation(); e.preventDefault();
+      _addOuterFrame('#f59e0b', 0.06);
+    }
+  }, true);
+
+  /* Clear frame cache whenever a new photo opens or another tool bakes */
+  const _origOpenFrame = window.openPhoto;
+  window.openPhoto = function(u, f){
+    window._frameOrig = null;
+    if(typeof _origOpenFrame === 'function') _origOpenFrame(u, f);
+  };
+  if(typeof _resetOrigCaches === 'function'){
+    const _oldReset = _resetOrigCaches;
+    window._resetOrigCaches = function(){
+      window._frameOrig = null;
+      _oldReset();
+    };
+  }
+</script>
+
+
+<style>
+  .bd-cols{display:flex;gap:8px;overflow-x:auto;align-items:center;padding:4px 0;}
+  .bd-col{flex:0 0 28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.28);cursor:pointer;}
+  .bd-col.act{border-color:#e879f9;transform:scale(1.12);}
+</style>
+<script>
+  /* PRO ADJUSTABLE BORDER TOOL (OUTER + COLOR + RADIUS + GAP + STYLE) */
+  const _origOpenEdToolBorder = window.openEdTool;
+  window.openEdTool = function(tool, el){
+    if(String(tool || '').toLowerCase() === 'border'){
+      if(el){document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+      if(typeof closeToolsGrid === 'function') closeToolsGrid();
+      openProBorderDrawer();
+      return;
+    }
+    if(typeof _origOpenEdToolBorder === 'function') _origOpenEdToolBorder(tool, el);
+  };
+
+  function _drawRoundedRect(ctx, x, y, w, h, r){
+    const rr = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function openProBorderDrawer(){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    const baseSrc = im.src;
+    const dr = document.getElementById('edDrawer');
+    const ct = document.getElementById('edDrawerContent');
+    dr.classList.add('show');
+
+    let bColor = '#ffffff';
+    let bSize = 18;
+    let bRadius = 0;
+    let bGap = 0;
+    let bStyle = 'solid';
+    let _bdTimer = null;
+
+    ct.innerHTML = `
+      <div class="sl-wrap">
+        <div class="sl-row"><span>Size</span><input type="range" id="bdSize" min="0" max="120" value="18"></div>
+        <div class="sl-row"><span>Corners</span><input type="range" id="bdRadius" min="0" max="150" value="0"></div>
+        <div class="sl-row"><span>Gap</span><input type="range" id="bdGap" min="0" max="60" value="0"></div>
+        <div class="ed-row" id="bdStyles" style="margin:2px 0;">
+          <button class="ed-chip gold" data-st="solid">Solid</button>
+          <button class="ed-chip" data-st="dashed">Dashed</button>
+          <button class="ed-chip" data-st="double">Double</button>
+        </div>
+        <div class="bd-cols" id="bdCols">
+          <div class="bd-col act" data-c="#ffffff" style="background:#ffffff"></div>
+          <div class="bd-col" data-c="#000000" style="background:#000000"></div>
+          <div class="bd-col" data-c="#e81cff" style="background:#e81cff"></div>
+          <div class="bd-col" data-c="#22d3ee" style="background:#22d3ee"></div>
+          <div class="bd-col" data-c="#f59e0b" style="background:#f59e0b"></div>
+          <div class="bd-col" data-c="#ef4444" style="background:#ef4444"></div>
+          <div class="bd-col" data-c="#4ade80" style="background:#4ade80"></div>
+          <div class="bd-col" data-c="#fb923c" style="background:#fb923c"></div>
+          <input type="color" id="bdCustom" value="#ffffff" style="flex:0 0 32px;height:30px;border:none;background:none;padding:0;cursor:pointer;">
+        </div>
+        <div class="ed-row">
+          <button class="ed-chip" id="bdCancelBtn">Cancel</button>
+          <button class="ed-chip gold" id="bdApplyBtn">Apply</button>
+        </div>
+      </div>`;
+
+    function renderBorder(isFull){
+      const srcImg = new Image();
+      srcImg.onload = () => {
+        const w = srcImg.naturalWidth || srcImg.width;
+        const h = srcImg.naturalHeight || srcImg.height;
+        const sc = isFull ? 1 : Math.min(1, 720 / Math.max(w, h));
+        const dw = Math.round(w * sc);
+        const dh = Math.round(h * sc);
+        const pad = Math.round(bSize * sc);
+        const gap = Math.round(bGap * sc);
+        const rad = Math.round(bRadius * sc);
+
+        const c = document.createElement('canvas');
+        c.width = dw + (pad + gap) * 2;
+        c.height = dh + (pad + gap) * 2;
+        const x = c.getContext('2d');
+        x.clearRect(0, 0, c.width, c.height);
+
+        // Background/outer rounded container
+        _drawRoundedRect(x, 0, 0, c.width, c.height, rad + pad);
+        x.fillStyle = bColor;
+        if(bStyle === 'solid'){
+          x.fill();
+        } else {
+          // Dashed or Double border drawn as stroke
+          x.fillStyle = 'rgba(0,0,0,0)';
+          x.fill();
+          x.save();
+          x.strokeStyle = bColor;
+          if(bStyle === 'dashed'){
+            x.lineWidth = Math.max(2, pad);
+            x.setLineDash([pad * 1.4, pad * 0.9]);
+            _drawRoundedRect(x, pad/2, pad/2, c.width - pad, c.height - pad, rad + pad/2);
+            x.stroke();
+          } else if(bStyle === 'double'){
+            const lw = Math.max(2, pad * 0.35);
+            x.lineWidth = lw;
+            _drawRoundedRect(x, lw/2, lw/2, c.width - lw, c.height - lw, rad + pad);
+            x.stroke();
+            const off = pad * 0.65;
+            _drawRoundedRect(x, off, off, c.width - off*2, c.height - off*2, rad + pad*0.4);
+            x.stroke();
+          }
+          x.restore();
+        }
+
+        // Clear inner gap so photo stands out
+        if(gap > 0 && bStyle === 'solid'){
+          x.save();
+          x.globalCompositeOperation = 'destination-out';
+          _drawRoundedRect(x, pad, pad, c.width - pad*2, c.height - pad*2, rad);
+          x.fill();
+          x.restore();
+        }
+
+        // Draw photo clipped to rounded corners
+        x.save();
+        _drawRoundedRect(x, pad + gap, pad + gap, dw, dh, rad);
+        x.clip();
+        x.drawImage(srcImg, pad + gap, pad + gap, dw, dh);
+        x.restore();
+
+        if(isFull){
+          pushHist();
+          c.toBlob(b => {
+            selectedFile = new File([b], 'DIOS_border.png', {type:'image/png'});
+            im.style.filter = 'none';
+            im.src = URL.createObjectURL(b);
+            if(typeof _resetOrigCaches === 'function') _resetOrigCaches();
+            dr.classList.remove('show');
+            setEdStatus('Border Applied!');
+          }, 'image/png');
+        } else {
+          im.src = c.toDataURL('image/png');
+        }
+      };
+      srcImg.src = baseSrc;
+    }
+
+    function schedulePreview(){
+      if(_bdTimer) clearTimeout(_bdTimer);
+      _bdTimer = setTimeout(() => renderBorder(false), 30);
+    }
+
+    document.getElementById('bdSize').oninput = e => { bSize = parseInt(e.target.value) || 0; schedulePreview(); };
+    document.getElementById('bdRadius').oninput = e => { bRadius = parseInt(e.target.value) || 0; schedulePreview(); };
+    document.getElementById('bdGap').oninput = e => { bGap = parseInt(e.target.value) || 0; schedulePreview(); };
+
+    document.querySelectorAll('#bdStyles .ed-chip').forEach(el => {
+      el.onclick = () => {
+        document.querySelectorAll('#bdStyles .ed-chip').forEach(x => x.classList.remove('gold'));
+        el.classList.add('gold');
+        bStyle = el.dataset.st;
+        schedulePreview();
+      };
+    });
+
+    document.querySelectorAll('#bdCols .bd-col').forEach(el => {
+      el.onclick = () => {
+        document.querySelectorAll('#bdCols .bd-col').forEach(x => x.classList.remove('act'));
+        el.classList.add('act');
+        bColor = el.dataset.c;
+        document.getElementById('bdCustom').value = bColor;
+        schedulePreview();
+      };
+    });
+    document.getElementById('bdCustom').oninput = e => { bColor = e.target.value; schedulePreview(); };
+    document.getElementById('bdCancelBtn').onclick = () => { im.src = baseSrc; dr.classList.remove('show'); };
+    document.getElementById('bdApplyBtn').onclick = () => renderBorder(true);
+
+    renderBorder(false);
+  }
+</script>
+
+
+<style>
+  #photoImg{transition:transform 0.22s ease, max-height 0.22s ease;}
+  .ed-auto-lift{transition:padding-bottom 0.22s ease, box-sizing 0.22s ease; box-sizing:border-box;}
+</style>
+<script>
+  /* AUTO-LIFT PHOTO WHEN DRAWER OPENS SO NOTHING HIDES BEHIND IT */
+  (function(){
+    const dr = document.getElementById('edDrawer');
+    const im = document.getElementById('photoImg');
+    if(!dr || !im) return;
+    const wrap = im.parentElement;
+    if(wrap) wrap.classList.add('ed-auto-lift');
+
+    function syncLift(){
+      if(!wrap) return;
+      wrap.style.paddingBottom = '0px';
+      if(dr.classList.contains('show')){
+        const h = dr.offsetHeight || 220;
+        const shift = Math.min(90, Math.round(h * 0.28));
+        im.style.maxHeight = '';
+        wrap.style.transform = `translateY(-${shift}px)`;
+        wrap.style.transition = 'transform 0.22s ease';
+      } else {
+        wrap.style.transform = 'translateY(0px)';
+      }
+    }
+
+    setInterval(syncLift, 150);
+    window.addEventListener('resize', syncLift);
+  })();
+</script>
+
+
+<script>
+  /* PRO CURVES & COLOR GRADING TOOL (RGB + RED/GREEN/BLUE + PRESETS) */
+  window.tgCurves = function(){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    const baseSrc = im.src;
+    const dr = document.getElementById('edDrawer');
+    const ct = document.getElementById('edDrawerContent');
+    dr.classList.add('show');
+
+    let st = { ch:'rgb', sh:50, mid:50, hi:50, con:50, fade:0, warm:50 };
+    let _cTimer = null;
+
+    ct.innerHTML = `
+      <div class="sl-wrap">
+        <div style="text-align:center;color:#e879f9;font-size:13px;font-weight:700;margin-bottom:2px;">Curves (Pro Tone)</div>
+        <div class="ed-row" id="cvCh" style="margin:2px 0;">
+          <button class="ed-chip gold" data-ch="rgb">RGB</button>
+          <button class="ed-chip" data-ch="r" style="color:#f87171;">Red</button>
+          <button class="ed-chip" data-ch="g" style="color:#4ade80;">Green</button>
+          <button class="ed-chip" data-ch="b" style="color:#60a5fa;">Blue</button>
+        </div>
+        <div class="sl-row"><span>Shadows</span><input type="range" id="cvSh" min="0" max="100" value="50"></div>
+        <div class="sl-row"><span>Midtones</span><input type="range" id="cvMid" min="0" max="100" value="50"></div>
+        <div class="sl-row"><span>Highlights</span><input type="range" id="cvHi" min="0" max="100" value="50"></div>
+        <div class="sl-row"><span>Contrast</span><input type="range" id="cvCon" min="0" max="100" value="50"></div>
+        <div class="sl-row"><span>Fade</span><input type="range" id="cvFade" min="0" max="100" value="0"></div>
+        <div class="sl-row"><span>Warmth</span><input type="range" id="cvWarm" min="0" max="100" value="50"></div>
+        <div class="ed-row" id="cvPresets" style="margin:4px 0;overflow-x:auto;">
+          <button class="ed-chip" data-p="reset">Reset</button>
+          <button class="ed-chip" data-p="vivid">Vivid</button>
+          <button class="ed-chip" data-p="cinema">Cinema</button>
+          <button class="ed-chip" data-p="moody">Moody</button>
+          <button class="ed-chip" data-p="matte">Matte</button>
+        </div>
+        <div class="ed-row">
+          <button class="ed-chip" id="cvCancel">Cancel</button>
+          <button class="ed-chip gold" id="cvApply">Apply</button>
+        </div>
+      </div>`;
+
+    function buildFilter(){
+      const b = 1 + ((st.mid - 50) * 0.01) + ((st.hi - 50) * 0.005);
+      const c = 1 + ((st.con - 50) * 0.015) + ((st.hi - st.sh) * 0.004) - (st.fade * 0.003);
+      const sep = Math.max(0, (st.warm - 50) * 0.008);
+      const hue = st.ch === 'r' ? -12 : (st.ch === 'g' ? 35 : (st.ch === 'b' ? -180 : 0));
+      const sat = 1 + ((st.mid - 50) * 0.005) + (st.ch === 'rgb' ? 0 : 0.15);
+      return `brightness(${Math.max(0.3,b).toFixed(2)}) contrast(${Math.max(0.4,c).toFixed(2)}) saturate(${Math.max(0.2,sat).toFixed(2)}) sepia(${sep.toFixed(2)}) hue-rotate(${hue}deg)`;
+    }
+
+    function applyLive(){
+      if(_cTimer) clearTimeout(_cTimer);
+      _cTimer = setTimeout(() => {
+        im.style.filter = buildFilter();
+      }, 20);
+    }
+
+    function syncSliders(){
+      document.getElementById('cvSh').value = st.sh;
+      document.getElementById('cvMid').value = st.mid;
+      document.getElementById('cvHi').value = st.hi;
+      document.getElementById('cvCon').value = st.con;
+      document.getElementById('cvFade').value = st.fade;
+      document.getElementById('cvWarm').value = st.warm;
+      ['cvSh','cvMid','cvHi','cvCon','cvFade','cvWarm'].forEach(id => {
+        document.getElementById(id).dispatchEvent(new Event('input'));
+      });
+    }
+
+    document.getElementById('cvSh').oninput = e => { st.sh = +e.target.value; applyLive(); };
+    document.getElementById('cvMid').oninput = e => { st.mid = +e.target.value; applyLive(); };
+    document.getElementById('cvHi').oninput = e => { st.hi = +e.target.value; applyLive(); };
+    document.getElementById('cvCon').oninput = e => { st.con = +e.target.value; applyLive(); };
+    document.getElementById('cvFade').oninput = e => { st.fade = +e.target.value; applyLive(); };
+    document.getElementById('cvWarm').oninput = e => { st.warm = +e.target.value; applyLive(); };
+
+    document.querySelectorAll('#cvCh .ed-chip').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#cvCh .ed-chip').forEach(x => x.classList.remove('gold'));
+        btn.classList.add('gold');
+        st.ch = btn.dataset.ch;
+        applyLive();
+      };
+    });
+
+    const presets = {
+      reset:  {ch:'rgb', sh:50, mid:50, hi:50, con:50, fade:0,  warm:50},
+      vivid:  {ch:'rgb', sh:40, mid:58, hi:65, con:68, fade:0,  warm:55},
+      cinema: {ch:'rgb', sh:35, mid:48, hi:60, con:65, fade:18, warm:70},
+      moody:  {ch:'rgb', sh:25, mid:40, hi:45, con:72, fade:25, warm:38},
+      matte:  {ch:'rgb', sh:62, mid:52, hi:48, con:38, fade:60, warm:52}
+    };
+    document.querySelectorAll('#cvPresets .ed-chip').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#cvPresets .ed-chip').forEach(x => x.classList.remove('gold'));
+        if(btn.dataset.p !== 'reset') btn.classList.add('gold');
+        st = Object.assign({}, presets[btn.dataset.p]);
+        document.querySelectorAll('#cvCh .ed-chip').forEach(x => x.classList.toggle('gold', x.dataset.ch === st.ch));
+        syncSliders();
+        applyLive();
+      };
+    });
+    ['cvSh','cvMid','cvHi','cvCon','cvFade','cvWarm'].forEach(id => {
+      const sl = document.getElementById(id);
+      if(sl) sl.addEventListener('pointerdown', () => {
+        document.querySelectorAll('#cvPresets .ed-chip').forEach(x => x.classList.remove('gold'));
+      });
+    });
+
+    document.getElementById('cvCancel').onclick = () => {
+      im.style.filter = 'none';
+      im.src = baseSrc;
+      dr.classList.remove('show');
+    };
+
+    document.getElementById('cvApply').onclick = () => {
+      const fStr = buildFilter();
+      const fullImg = new Image();
+      fullImg.onload = () => {
+        pushHist();
+        const c = document.createElement('canvas');
+        c.width = fullImg.naturalWidth || fullImg.width;
+        c.height = fullImg.naturalHeight || fullImg.height;
+        const x = c.getContext('2d');
+        x.filter = fStr;
+        x.drawImage(fullImg, 0, 0, c.width, c.height);
+        c.toBlob(b => {
+          selectedFile = new File([b], 'DIOS_curves.png', {type:'image/png'});
+          im.style.filter = 'none';
+          im.src = URL.createObjectURL(b);
+          if(typeof _resetOrigCaches === 'function') _resetOrigCaches();
+          dr.classList.remove('show');
+          setEdStatus('Curves Applied!');
+        }, 'image/png');
+      };
+      fullImg.src = baseSrc;
+    };
+  };
+</script>
+
+
+<script>
+  /* FORCE CLOSE TOOLS MENU (WITHOUT LOCKING IT) */
+  function _forceCloseToolsMenu(){
+    if(typeof closeToolsGrid === 'function') closeToolsGrid();
+    ['toolsGrid','toolsMenu','edToolsGrid','tgModal'].forEach(id => {
+      const el = document.getElementById(id);
+      if(el){ el.classList.remove('show','open','active'); el.style.display = ''; }
+    });
+    document.querySelectorAll('.tools-grid,.tg-overlay,.tg-sheet').forEach(el => {
+      el.classList.remove('show','open','active');
+      el.style.display = '';
+    });
+  }
+
+  /* Ensure clicking bottom Tools button always clears any stuck display:none */
+  document.addEventListener('click', e => {
+    const tb = e.target.closest('.ed-tool');
+    if(tb && tb.textContent.trim().toLowerCase() === 'tools'){
+      ['toolsGrid','toolsMenu','edToolsGrid','tgModal'].forEach(id => {
+        const el = document.getElementById(id);
+        if(el) el.style.display = '';
+      });
+      document.querySelectorAll('.tools-grid,.tg-overlay,.tg-sheet').forEach(el => {
+        el.style.display = '';
+      });
+    }
+  }, true);
+
+  const _oldTgCurvesFC = window.tgCurves;
+  window.tgCurves = function(){
+    _forceCloseToolsMenu();
+    if(typeof _oldTgCurvesFC === 'function') _oldTgCurvesFC();
+  };
+
+  /* Also when any item inside tools grid is clicked, hide the grid */
+  document.addEventListener('click', e => {
+    const item = e.target.closest('.tg-item, [onclick*="tgCurves"], [onclick*="tg"]');
+    if(!item) return;
+    if(item.textContent && item.textContent.toLowerCase().includes('curves')){
+      setTimeout(_forceCloseToolsMenu, 10);
+    }
+  }, true);
+</script>
+
+
+<style id="diosGlossyUI">
+  /* PRO GLOSSY GLASSMORPHISM THEME FOR ALL INNER MENUS & DRAWERS */
+  #edDrawer, .pt-bot{
+    background: linear-gradient(180deg, rgba(28,24,42,0.88) 0%, rgba(12,11,18,0.96) 100%) !important;
+    backdrop-filter: blur(22px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+    border-top: 1px solid rgba(232,121,249,0.28) !important;
+    border-radius: 22px 22px 0 0 !important;
+    box-shadow: 0 -10px 35px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.12) !important;
+  }
+
+  /* Glossy Chips / Buttons */
+  .ed-chip, .pt-chip{
+    background: linear-gradient(180deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.03) 100%) !important;
+    border: 1px solid rgba(255,255,255,0.14) !important;
+    border-radius: 12px !important;
+    color: #f4f4f8 !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 4px 12px rgba(0,0,0,0.35) !important;
+    backdrop-filter: blur(10px) !important;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease !important;
+  }
+  .ed-chip:active, .pt-chip:active{
+    transform: scale(0.95) !important;
+  }
+
+  /* Active / Gold / Apply Glowing Glossy Buttons */
+  .ed-chip.gold, .pt-chip.act, #cvApply, #bdApplyBtn, #ptApplyBtn, #psApplyBtn{
+    background: linear-gradient(135deg, #e81cff 0%, #9353f5 55%, #6d28d9 100%) !important;
+    border: 1px solid rgba(255,255,255,0.32) !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.45), 0 0 18px rgba(232,28,255,0.45), 0 6px 16px rgba(0,0,0,0.4) !important;
+  }
+
+  /* Keep Presets & Channel Rows Clean on One Line */
+  #edDrawerContent .ed-row, #cvPresets, #cvCh, #bdStyles{
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 8px !important;
+    padding-bottom: 4px !important;
+    scrollbar-width: none !important;
+  }
+  #edDrawerContent .ed-row::-webkit-scrollbar{ display: none !important; }
+  #edDrawerContent .ed-row > button{ flex: 0 0 auto !important; }
+
+  /* Glossy Slider Track & Glowing Thumb */
+  .sl-row input[type="range"]{
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    height: 7px !important;
+    border-radius: 99px !important;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.65), 0 1px 0 rgba(255,255,255,0.08) !important;
+  }
+  .sl-row input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance: none !important;
+    width: 18px !important;
+    height: 18px !important;
+    border-radius: 50% !important;
+    background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f0abfc 45%, #a855f7 100%) !important;
+    border: 2px solid rgba(255,255,255,0.85) !important;
+    box-shadow: 0 0 12px rgba(232,121,249,0.75), 0 2px 6px rgba(0,0,0,0.6) !important;
+  }
+
+  /* Glossy Modal Headers & Inputs */
+  .pt-top{
+    background: linear-gradient(180deg, rgba(28,24,42,0.92), rgba(14,13,20,0.85)) !important;
+    backdrop-filter: blur(18px) !important;
+    border-bottom: 1px solid rgba(255,255,255,0.12) !important;
+  }
+  .pt-input{
+    background: rgba(255,255,255,0.06) !important;
+    border: 1px solid rgba(255,255,255,0.16) !important;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.45) !important;
+    border-radius: 12px !important;
+  }
+</style>
+
+
+<style id="diosUniversalCloseCSS">
+  #edDrawer{ position: relative; }
+  #diosDrawerCloseBtn{
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05));
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 99;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+  }
+  #diosDrawerCloseBtn:active{ transform: scale(0.9); }
+</style>
+<script>
+  /* UNIVERSAL CLOSE (X) BUTTON + TAP OUTSIDE TO EXIT ANY TOOL */
+  (function(){
+    const dr = document.getElementById('edDrawer');
+    if(!dr) return;
+
+    function closeCurrentTool(){
+      // Trigger Cancel button if present so live preview reverts cleanly
+      const cancelBtn = dr.querySelector('#cvCancel, #bdCancelBtn, button');
+      if(cancelBtn && /cancel/i.test(cancelBtn.textContent || '')){
+        cancelBtn.click();
+      } else {
+        const im = document.getElementById('photoImg');
+        if(im) im.style.filter = 'none';
+        dr.classList.remove('show');
+      }
+      if(typeof closeToolsGrid === 'function') closeToolsGrid();
+      document.querySelectorAll('.ed-tool').forEach(b => b.classList.remove('active'));
+    }
+
+    function ensureCloseBtn(){
+      if(!document.getElementById('diosDrawerCloseBtn')){
+        const btn = document.createElement('button');
+        btn.id = 'diosDrawerCloseBtn';
+        btn.type = 'button';
+        btn.title = 'Close';
+        btn.textContent = '✕';
+        btn.onclick = closeCurrentTool;
+        dr.appendChild(btn);
+      }
+    }
+
+    ensureCloseBtn();
+    setInterval(ensureCloseBtn, 400);
+
+    // Tap on photo canvas area outside drawer to close Tools grid or Drawer
+    const im = document.getElementById('photoImg');
+    if(im && im.parentElement){
+      im.parentElement.addEventListener('click', e => {
+        if(e.target === im || e.target === im.parentElement){
+          if(dr.classList.contains('show')) closeCurrentTool();
+          if(typeof closeToolsGrid === 'function') closeToolsGrid();
+        }
+      });
+    }
+  })();
+</script>
+
+
+<style>
+  #proShapeModal{position:fixed;inset:0;background:#060609;z-index:680;display:flex;flex-direction:column;justify-content:space-between;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;}
+  .psh-stage{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#08080c;touch-action:none;}
+  #pshCanvas{max-width:92vw;max-height:60vh;touch-action:none;border-radius:14px;box-shadow:0 0 30px rgba(0,0,0,0.8);}
+  #diosDrawerCloseBtn{top:-14px !important; right:10px !important; width:28px !important; height:28px !important; font-size:13px !important;}
+</style>
+<script>
+  /* PRO INTERACTIVE SHAPE CROP (DRAG + ZOOM INSIDE CIRCLE / ROUNDED / DIAMOND) */
+  function openProShapeModal(type){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    if(!window._shapeOrig) window._shapeOrig = im.src;
+
+    const old = document.getElementById('proShapeModal');
+    if(old) old.remove();
+
+    const m = document.createElement('div');
+    m.id = 'proShapeModal';
+    m.innerHTML = `
+      <div class="pt-top">
+        <button class="cm-btn" id="pshCancel">Cancel</button>
+        <span style="font-weight:700;font-size:15px;">Adjust in Shape</span>
+        <button class="cm-btn done" id="pshApply">Apply</button>
+      </div>
+      <div class="psh-stage">
+        <canvas id="pshCanvas"></canvas>
+      </div>
+      <div class="pt-bot">
+        <div class="ed-row" id="pshTabs" style="margin-bottom:6px;justify-content:center;">
+          <button class="ed-chip ${type==='circle'?'gold':''}" data-t="circle">Circle</button>
+          <button class="ed-chip ${type==='round'?'gold':''}" data-t="round">Rounded</button>
+          <button class="ed-chip ${type==='diamond'?'gold':''}" data-t="diamond">Diamond</button>
+        </div>
+        <div class="sl-row"><span>Zoom</span><input type="range" id="pshZoom" min="100" max="350" value="100"></div>
+      </div>`;
+    document.body.appendChild(m);
+
+    const cv = document.getElementById('pshCanvas');
+    const ctx = cv.getContext('2d');
+    const S = 720;
+    cv.width = S; cv.height = S;
+
+    let curType = type || 'diamond';
+    let zoom = 1, ox = 0, oy = 0;
+    let dragging = false, sx = 0, sy = 0, initDist = 0, initZoom = 1;
+
+    const srcImg = new Image();
+    srcImg.onload = () => draw();
+    srcImg.src = window._shapeOrig;
+
+    function clipShape(c, size, t){
+      c.beginPath();
+      if(t === 'circle'){
+        c.arc(size/2, size/2, size/2, 0, Math.PI * 2);
+      } else if(t === 'round'){
+        const r = size * 0.18;
+        c.moveTo(r, 0);
+        c.arcTo(size, 0, size, size, r);
+        c.arcTo(size, size, 0, size, r);
+        c.arcTo(0, size, 0, 0, r);
+        c.arcTo(0, 0, size, 0, r);
+      } else {
+        c.moveTo(size/2, 0);
+        c.lineTo(size, size/2);
+        c.lineTo(size/2, size);
+        c.lineTo(0, size/2);
+      }
+      c.closePath();
+    }
+
+    function draw(){
+      if(!srcImg.naturalWidth) return;
+      ctx.clearRect(0, 0, S, S);
+      // Subtle checkerboard background so user sees transparent area
+      ctx.fillStyle = '#181820';
+      ctx.fillRect(0, 0, S, S);
+
+      ctx.save();
+      clipShape(ctx, S, curType);
+      ctx.clip();
+
+      const iw = srcImg.naturalWidth, ih = srcImg.naturalHeight;
+      const baseScale = Math.max(S / iw, S / ih);
+      const drawW = iw * baseScale * zoom;
+      const drawH = ih * baseScale * zoom;
+      const dx = (S - drawW) / 2 + ox;
+      const dy = (S - drawH) / 2 + oy;
+      ctx.drawImage(srcImg, dx, dy, drawW, drawH);
+      ctx.restore();
+
+      // Thin glossy outline guide
+      ctx.save();
+      clipShape(ctx, S, curType);
+      ctx.strokeStyle = 'rgba(232,121,249,0.75)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const zSlider = document.getElementById('pshZoom');
+    zSlider.oninput = e => { zoom = (+e.target.value) / 100; draw(); };
+
+    // Touch / drag to pan & pinch to zoom
+    cv.addEventListener('touchstart', e => {
+      if(e.touches.length === 2){
+        dragging = false;
+        initDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        initZoom = zoom;
+      } else if(e.touches.length === 1){
+        dragging = true;
+        sx = e.touches[0].clientX - ox;
+        sy = e.touches[0].clientY - oy;
+      }
+    }, {passive:false});
+
+    cv.addEventListener('touchmove', e => {
+      e.preventDefault();
+      if(e.touches.length === 2 && initDist > 0){
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        zoom = Math.max(1, Math.min(3.5, initZoom * (d / initDist)));
+        zSlider.value = Math.round(zoom * 100);
+        zSlider.dispatchEvent(new Event('input'));
+      } else if(e.touches.length === 1 && dragging){
+        ox = e.touches[0].clientX - sx;
+        oy = e.touches[0].clientY - sy;
+        draw();
+      }
+    }, {passive:false});
+
+    cv.addEventListener('touchend', () => { dragging = false; initDist = 0; });
+
+    // Switch shape inside modal
+    document.querySelectorAll('#pshTabs .ed-chip').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#pshTabs .ed-chip').forEach(x => x.classList.remove('gold'));
+        btn.classList.add('gold');
+        curType = btn.dataset.t;
+        draw();
+      };
+    });
+
+    document.getElementById('pshCancel').onclick = () => m.remove();
+
+    document.getElementById('pshApply').onclick = () => {
+      pushHist();
+      const outS = Math.min(srcImg.naturalWidth, srcImg.naturalHeight);
+      const out = document.createElement('canvas');
+      out.width = outS; out.height = outS;
+      const oxCtx = out.getContext('2d');
+      oxCtx.clearRect(0, 0, outS, outS);
+      oxCtx.save();
+      clipShape(oxCtx, outS, curType);
+      oxCtx.clip();
+
+      const ratio = outS / S;
+      const iw = srcImg.naturalWidth, ih = srcImg.naturalHeight;
+      const baseScale = Math.max(outS / iw, outS / ih);
+      const drawW = iw * baseScale * zoom;
+      const drawH = ih * baseScale * zoom;
+      const dx = (outS - drawW) / 2 + (ox * ratio);
+      const dy = (outS - drawH) / 2 + (oy * ratio);
+      oxCtx.drawImage(srcImg, dx, dy, drawW, drawH);
+      oxCtx.restore();
+
+      out.toBlob(b => {
+        selectedFile = new File([b], 'DIOS_shape.png', {type:'image/png'});
+        im.style.filter = 'none';
+        im.src = URL.createObjectURL(b);
+        m.remove();
+        setEdStatus('Shape Cropped!');
+      }, 'image/png');
+    };
+  }
+
+  /* Route Circle / Rounded / Diamond clicks to interactive modal */
+  window._cropShape = function(type){
+    openProShapeModal(type || 'diamond');
+  };
+</script>
+
+
+<script>
+  /* FULL COLOR OPTIONS FOR SHAPE / FRAME TOOL (NEON, CYAN, GOLD + ALL COLORS + PICKER) */
+  const _origOpenEdToolShape = window.openEdTool;
+  window.openEdTool = function(tool, el){
+    const t = String(tool || '').toLowerCase();
+    if(t === 'shape' || t === 'frame'){
+      if(el){document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+      if(typeof closeToolsGrid === 'function') closeToolsGrid();
+      openProShapeColorDrawer();
+      return;
+    }
+    if(typeof _origOpenEdToolShape === 'function') _origOpenEdToolShape(tool, el);
+  };
+
+  function openProShapeColorDrawer(){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    if(!window._frameOrig) window._frameOrig = im.src;
+    const baseSrc = window._frameOrig;
+
+    const dr = document.getElementById('edDrawer');
+    const ct = document.getElementById('edDrawerContent');
+    dr.classList.add('show');
+
+    let fColor = '#22d3ee';
+    let fThick = 0.06;
+    let _fTimer = null;
+
+    const colors = [
+      {n:'Neon',   c:'#e81cff'},
+      {n:'Cyan',   c:'#22d3ee'},
+      {n:'Gold',   c:'#f59e0b'},
+      {n:'White',  c:'#ffffff'},
+      {n:'Black',  c:'#000000'},
+      {n:'Red',    c:'#ef4444'},
+      {n:'Blue',   c:'#3b82f6'},
+      {n:'Green',  c:'#4ade80'},
+      {n:'Orange', c:'#fb923c'},
+      {n:'Purple', c:'#a855f7'},
+      {n:'Pink',   c:'#ec4899'}
+    ];
+
+    ct.innerHTML = `
+      <div class="sl-wrap">
+        <div class="sl-row"><span>Frame Size</span><input type="range" id="sfSize" min="1" max="20" value="6"></div>
+        <div class="bd-cols" id="sfCols">
+          ${colors.map((x,i) => `<div class="bd-col ${i===1?'act':''}" data-c="${x.c}" title="${x.n}" style="background:${x.c}"></div>`).join('')}
+          <input type="color" id="sfCustom" value="${fColor}" style="flex:0 0 32px;height:30px;border:none;background:none;padding:0;cursor:pointer;">
+        </div>
+        <div class="ed-row">
+          <button class="ed-chip" id="sfCancel">Cancel</button>
+          <button class="ed-chip gold" id="sfApply">Apply</button>
+        </div>
+      </div>`;
+
+    function renderFrame(isFull){
+      const srcImg = new Image();
+      srcImg.onload = () => {
+        const w = srcImg.naturalWidth || srcImg.width;
+        const h = srcImg.naturalHeight || srcImg.height;
+        const sc = isFull ? 1 : Math.min(1, 720 / Math.max(w, h));
+        const dw = Math.round(w * sc);
+        const dh = Math.round(h * sc);
+        const pad = Math.max(4, Math.round(Math.min(dw, dh) * fThick));
+
+        const c = document.createElement('canvas');
+        c.width = dw + pad * 2;
+        c.height = dh + pad * 2;
+        const x = c.getContext('2d');
+        x.fillStyle = fColor;
+        x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(srcImg, pad, pad, dw, dh);
+
+        if(isFull){
+          pushHist();
+          c.toBlob(b => {
+            selectedFile = new File([b], 'DIOS_frame.png', {type:'image/png'});
+            im.style.filter = 'none';
+            im.src = URL.createObjectURL(b);
+            window._frameOrig = null;
+            if(typeof _resetOrigCaches === 'function') _resetOrigCaches();
+            dr.classList.remove('show');
+            setEdStatus('Frame Applied!');
+          }, 'image/png');
+        } else {
+          im.src = c.toDataURL('image/png');
+        }
+      };
+      srcImg.src = baseSrc;
+    }
+
+    function schedule(){
+      if(_fTimer) clearTimeout(_fTimer);
+      _fTimer = setTimeout(() => renderFrame(false), 30);
+    }
+
+    document.getElementById('sfSize').oninput = e => {
+      fThick = (+e.target.value) / 100;
+      schedule();
+    };
+    document.querySelectorAll('#sfCols .bd-col').forEach(el => {
+      el.onclick = () => {
+        document.querySelectorAll('#sfCols .bd-col').forEach(x => x.classList.remove('act'));
+        el.classList.add('act');
+        fColor = el.dataset.c;
+        document.getElementById('sfCustom').value = fColor;
+        schedule();
+      };
+    });
+    document.getElementById('sfCustom').oninput = e => {
+      fColor = e.target.value;
+      schedule();
+    };
+    document.getElementById('sfCancel').onclick = () => {
+      im.src = baseSrc;
+      window._frameOrig = null;
+      dr.classList.remove('show');
+    };
+    document.getElementById('sfApply').onclick = () => renderFrame(true);
+
+    renderFrame(false);
+  }
+</script>
+
+
+<style>
+  #proDrawModal{position:fixed;inset:0;background:#060609;z-index:690;display:flex;flex-direction:column;justify-content:space-between;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;}
+  .pd-stage{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#08080c;touch-action:none;}
+  #pdCanvas{max-width:96vw;max-height:60vh;touch-action:none;border-radius:10px;box-shadow:0 0 28px rgba(0,0,0,0.85);}
+</style>
+<script>
+  /* FIX: REAL PRO DRAW TOOL (FREEHAND + ALL COLORS + BRUSH SIZE + ERASER + UNDO) */
+  const _origOpenEdToolDraw = window.openEdTool;
+  window.openEdTool = function(tool, el){
+    const t = String(tool || '').toLowerCase();
+    if(t === 'draw' || t === 'brush' || t === 'paint' || t === 'doodle'){
+      if(el){document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+      if(typeof closeToolsGrid === 'function') closeToolsGrid();
+      const dr = document.getElementById('edDrawer');
+      if(dr) dr.classList.remove('show');
+      openProDrawModal();
+      return;
+    }
+    if(typeof _origOpenEdToolDraw === 'function') _origOpenEdToolDraw(tool, el);
+  };
+
+  /* Also intercept bottom Draw button directly in case onclick uses another name */
+  document.addEventListener('click', e => {
+    const tb = e.target.closest('.ed-tool');
+    if(tb && tb.textContent.trim().toLowerCase() === 'draw'){
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));
+      tb.classList.add('active');
+      const dr = document.getElementById('edDrawer');
+      if(dr) dr.classList.remove('show');
+      openProDrawModal();
+    }
+  }, true);
+
+  function openProDrawModal(){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    const old = document.getElementById('proDrawModal');
+    if(old) old.remove();
+
+    const colors = [
+      '#e81cff','#22d3ee','#f59e0b','#ffffff','#000000',
+      '#ef4444','#3b82f6','#4ade80','#fb923c','#a855f7','#ec4899'
+    ];
+
+    const m = document.createElement('div');
+    m.id = 'proDrawModal';
+    m.innerHTML = `
+      <div class="pt-top">
+        <button class="cm-btn" id="pdCancel">Cancel</button>
+        <span style="font-weight:700;font-size:15px;">Draw</span>
+        <button class="cm-btn done" id="pdApply">Apply</button>
+      </div>
+      <div class="pd-stage">
+        <canvas id="pdCanvas"></canvas>
+      </div>
+      <div class="pt-bot">
+        <div class="sl-row"><span>Size</span><input type="range" id="pdSize" min="2" max="44" value="10"></div>
+        <div class="bd-cols" id="pdCols">
+          ${colors.map((c,i) => `<div class="bd-col ${i===0?'act':''}" data-c="${c}" style="background:${c}"></div>`).join('')}
+          <input type="color" id="pdCustom" value="${colors[0]}" style="flex:0 0 32px;height:30px;border:none;background:none;padding:0;cursor:pointer;">
+        </div>
+        <div class="ed-row" style="margin-top:8px;justify-content:space-around;">
+          <button class="ed-chip gold pd-icon-btn" id="pdBrushBtn" title="Brush">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg>
+          </button>
+          <button class="ed-chip pd-icon-btn" id="pdEraseBtn" title="Eraser">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+          </button>
+          <button class="ed-chip pd-icon-btn" id="pdUndoBtn" title="Undo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          </button>
+          <button class="ed-chip pd-icon-btn" id="pdClearBtn" title="Clear">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+          </button>
+        </div>
+      </div>`;
+    document.body.appendChild(m);
+
+    const cv = document.getElementById('pdCanvas');
+    const ctx = cv.getContext('2d');
+    const drawLayer = document.createElement('canvas');
+    const dCtx = drawLayer.getContext('2d');
+
+    let color = colors[0], size = 10, mode = 'brush';
+    let drawing = false, lastX = 0, lastY = 0;
+    let undoStack = [];
+
+    const bgImg = new Image();
+    bgImg.onload = () => {
+      const maxS = 960;
+      const sc = Math.min(1, maxS / Math.max(bgImg.naturalWidth, bgImg.naturalHeight));
+      cv.width = drawLayer.width = Math.round(bgImg.naturalWidth * sc);
+      cv.height = drawLayer.height = Math.round(bgImg.naturalHeight * sc);
+      redraw();
+    };
+    bgImg.src = im.src;
+
+    function redraw(){
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(bgImg, 0, 0, cv.width, cv.height);
+      ctx.drawImage(drawLayer, 0, 0);
+    }
+
+    function getPos(e){
+      const r = cv.getBoundingClientRect();
+      const t = e.touches ? e.touches[0] : e;
+      return {
+        x: (t.clientX - r.left) * (cv.width / r.width),
+        y: (t.clientY - r.top) * (cv.height / r.height)
+      };
+    }
+
+    function startDraw(e){
+      e.preventDefault();
+      undoStack.push(dCtx.getImageData(0, 0, drawLayer.width, drawLayer.height));
+      if(undoStack.length > 20) undoStack.shift();
+      drawing = true;
+      const p = getPos(e);
+      lastX = p.x; lastY = p.y;
+    }
+
+    function moveDraw(e){
+      if(!drawing) return;
+      e.preventDefault();
+      const p = getPos(e);
+      dCtx.save();
+      dCtx.lineCap = 'round';
+      dCtx.lineJoin = 'round';
+      dCtx.lineWidth = size;
+      if(mode === 'erase'){
+        dCtx.globalCompositeOperation = 'destination-out';
+        dCtx.strokeStyle = 'rgba(0,0,0,1)';
+      } else {
+        dCtx.globalCompositeOperation = 'source-over';
+        dCtx.strokeStyle = color;
+      }
+      dCtx.beginPath();
+      dCtx.moveTo(lastX, lastY);
+      dCtx.lineTo(p.x, p.y);
+      dCtx.stroke();
+      dCtx.restore();
+      lastX = p.x; lastY = p.y;
+      redraw();
+    }
+
+    function endDraw(){ drawing = false; }
+
+    let zScale = 1, zTx = 0, zTy = 0;
+    let zInitDist = 0, zInitScale = 1, zInitMidX = 0, zInitMidY = 0, zInitTx = 0, zInitTy = 0;
+    let isPinching = false;
+
+    function applyDrawZoom(){
+      if(zScale <= 1.02){ zScale = 1; zTx = 0; zTy = 0; }
+      cv.style.transformOrigin = 'center center';
+      cv.style.transform = `translate(${zTx}px, ${zTy}px) scale(${zScale})`;
+    }
+
+    cv.addEventListener('touchstart', e => {
+      if(e.touches.length === 2){
+        e.preventDefault();
+        // Cancel any accidental stroke started by the first finger
+        if(drawing && undoStack.length){
+          dCtx.putImageData(undoStack.pop(), 0, 0);
+          redraw();
+        }
+        drawing = false;
+        isPinching = true;
+        const t0 = e.touches[0], t1 = e.touches[1];
+        zInitDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+        zInitScale = zScale;
+        zInitMidX = (t0.clientX + t1.clientX) / 2;
+        zInitMidY = (t0.clientY + t1.clientY) / 2;
+        zInitTx = zTx;
+        zInitTy = zTy;
+      } else if(e.touches.length === 1 && !isPinching){
+        startDraw(e);
+      }
+    }, {passive:false});
+
+    cv.addEventListener('touchmove', e => {
+      if(e.touches.length === 2){
+        e.preventDefault();
+        drawing = false;
+        isPinching = true;
+        const t0 = e.touches[0], t1 = e.touches[1];
+        const d = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+        const mx = (t0.clientX + t1.clientX) / 2;
+        const my = (t0.clientY + t1.clientY) / 2;
+        zScale = Math.max(1, Math.min(5, zInitScale * (d / (zInitDist || 1))));
+        zTx = zInitTx + (mx - zInitMidX);
+        zTy = zInitTy + (my - zInitMidY);
+        applyDrawZoom();
+      } else if(e.touches.length === 1 && !isPinching){
+        moveDraw(e);
+      }
+    }, {passive:false});
+
+    cv.addEventListener('touchend', e => {
+      if(e.touches.length === 0){
+        isPinching = false;
+        endDraw();
+        if(zScale <= 1.02) applyDrawZoom();
+      }
+    });
+    cv.addEventListener('mousedown', startDraw);
+    cv.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+
+    document.getElementById('pdSize').oninput = e => { size = +e.target.value; };
+    document.querySelectorAll('#pdCols .bd-col').forEach(el => {
+      el.onclick = () => {
+        document.querySelectorAll('#pdCols .bd-col').forEach(x => x.classList.remove('act'));
+        el.classList.add('act');
+        color = el.dataset.c;
+        mode = 'brush';
+        document.getElementById('pdCustom').value = color;
+        document.getElementById('pdBrushBtn').classList.add('gold');
+        document.getElementById('pdEraseBtn').classList.remove('gold');
+      };
+    });
+    document.getElementById('pdCustom').oninput = e => {
+      color = e.target.value;
+      mode = 'brush';
+      document.getElementById('pdBrushBtn').classList.add('gold');
+      document.getElementById('pdEraseBtn').classList.remove('gold');
+    };
+    document.getElementById('pdBrushBtn').onclick = () => {
+      mode = 'brush';
+      document.getElementById('pdBrushBtn').classList.add('gold');
+      document.getElementById('pdEraseBtn').classList.remove('gold');
+    };
+    document.getElementById('pdEraseBtn').onclick = () => {
+      mode = 'erase';
+      document.getElementById('pdEraseBtn').classList.add('gold');
+      document.getElementById('pdBrushBtn').classList.remove('gold');
+    };
+    document.getElementById('pdUndoBtn').onclick = () => {
+      if(undoStack.length){
+        dCtx.putImageData(undoStack.pop(), 0, 0);
+        redraw();
+      }
+    };
+    document.getElementById('pdClearBtn').onclick = () => {
+      undoStack.push(dCtx.getImageData(0, 0, drawLayer.width, drawLayer.height));
+      dCtx.clearRect(0, 0, drawLayer.width, drawLayer.height);
+      redraw();
+    };
+    document.getElementById('pdCancel').onclick = () => m.remove();
+    document.getElementById('pdApply').onclick = () => {
+      pushHist();
+      const out = document.createElement('canvas');
+      out.width = bgImg.naturalWidth || cv.width;
+      out.height = bgImg.naturalHeight || cv.height;
+      const ox = out.getContext('2d');
+      ox.drawImage(bgImg, 0, 0, out.width, out.height);
+      ox.drawImage(drawLayer, 0, 0, out.width, out.height);
+      out.toBlob(b => {
+        selectedFile = new File([b], 'DIOS_draw.png', {type:'image/png'});
+        im.style.filter = 'none';
+        im.src = URL.createObjectURL(b);
+        if(typeof _resetOrigCaches === 'function') _resetOrigCaches();
+        m.remove();
+        setEdStatus('Drawing Applied!');
+      }, 'image/png');
+    };
+  }
+</script>
+
+
+<style id="diosGlobalZoomCSS">
+  #photoImg{
+    transform-origin: center center;
+    will-change: transform;
+    touch-action: none;
+  }
+</style>
+<script>
+  /* UNIVERSAL PINCH-TO-ZOOM, PAN & DOUBLE-TAP RESET FOR MAIN EDITOR */
+  (function(){
+    const im = document.getElementById('photoImg');
+    if(!im) return;
+    const area = im.parentElement || im;
+    area.style.overflow = 'hidden';
+
+    let scale = 1, tx = 0, ty = 0;
+    let initDist = 0, initScale = 1;
+    let dragging = false, sx = 0, sy = 0;
+    let lastTap = 0;
+
+    function applyZoom(){
+      if(scale <= 1.01){ scale = 1; tx = 0; ty = 0; }
+      im.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    }
+
+    function resetZoom(){
+      scale = 1; tx = 0; ty = 0;
+      im.style.transition = 'transform 0.2s ease';
+      applyZoom();
+      setTimeout(() => { im.style.transition = ''; }, 220);
+    }
+
+    area.addEventListener('touchstart', e => {
+      if(e.target.closest('#edDrawer, #toolsGrid, button')) return;
+      if(e.touches.length === 2){
+        dragging = false;
+        initDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        initScale = scale;
+      } else if(e.touches.length === 1){
+        const now = Date.now();
+        if(now - lastTap < 280){
+          resetZoom();
+          lastTap = 0;
+          return;
+        }
+        lastTap = now;
+        if(scale > 1.01){
+          dragging = true;
+          sx = e.touches[0].clientX - tx;
+          sy = e.touches[0].clientY - ty;
+        }
+      }
+    }, {passive: true});
+
+    area.addEventListener('touchmove', e => {
+      if(e.target.closest('#edDrawer, #toolsGrid')) return;
+      if(e.touches.length === 2 && initDist > 0){
+        e.preventDefault();
+        const d = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        scale = Math.max(1, Math.min(5, initScale * (d / initDist)));
+        applyZoom();
+      } else if(e.touches.length === 1 && dragging && scale > 1.01){
+        e.preventDefault();
+        tx = e.touches[0].clientX - sx;
+        ty = e.touches[0].clientY - sy;
+        applyZoom();
+      }
+    }, {passive: false});
+
+    area.addEventListener('touchend', () => {
+      dragging = false;
+      initDist = 0;
+      if(scale <= 1.02) resetZoom();
+    });
+
+    // Reset zoom automatically when a new photo opens
+    const _origOpenZ = window.openPhoto;
+    window.openPhoto = function(u, f){
+      resetZoom();
+      if(typeof _origOpenZ === 'function') _origOpenZ(u, f);
+    };
+  })();
+</script>
+
+
+<style id="diosRecentMenuCSS">
+  #diosRecentDropdown{
+    position: fixed;
+    top: 56px;
+    left: 48px;
+    min-width: 195px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(244,244,248,0.98));
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+    z-index: 9999;
+    overflow: hidden;
+    display: none;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+  #diosRecentDropdown.show{ display: block; }
+  .drd-item{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #18181b;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+  }
+  .drd-item:last-child{ border-bottom: none; }
+  .drd-item:active{ background: rgba(147,83,245,0.12); color: #7c3aed; }
+</style>
+<script>
+  /* FIXED DROPDOWN MENU FOR "Recent ⌄" */
+  (function(){
+    let menu = document.getElementById('diosRecentDropdown');
+    if(!menu){
+      menu = document.createElement('div');
+      menu.id = 'diosRecentDropdown';
+      menu.innerHTML = `
+        <div class="drd-item" data-act="recent">🕒 <span>Recent</span></div>
+        <div class="drd-item" data-act="gallery">🖼️ <span>Gallery</span></div>
+        <div class="drd-item" data-act="files">📁 <span>Files</span></div>
+        <div class="drd-item" data-act="camera">📷 <span>Camera</span></div>
+      `;
+      document.body.appendChild(menu);
+    }
+
+    function pickFile(acceptStr, useCapture){
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = acceptStr;
+      if(useCapture) inp.setAttribute('capture', 'environment');
+      inp.onchange = e => {
+        const f = e.target.files && e.target.files[0];
+        if(!f) return;
+        const url = URL.createObjectURL(f);
+        if(typeof openPhoto === 'function') openPhoto(url, f);
+      };
+      inp.click();
+    }
+
+    menu.onclick = e => {
+      const it = e.target.closest('.drd-item');
+      if(!it) return;
+      const act = it.dataset.act;
+      menu.classList.remove('show');
+      if(act === 'gallery') pickFile('image/*', false);
+      else if(act === 'files') pickFile('image/*,*/*', false);
+      else if(act === 'camera') pickFile('image/*', true);
+    };
+
+    function bindRecent(){
+      const all = document.querySelectorAll('div, span, button, h1, h2, h3');
+      all.forEach(el => {
+        if(el.dataset.drdBound) return;
+        const txt = (el.textContent || '').replace(/\s+/g,' ').trim().toLowerCase();
+        if((txt === 'recent' || txt === 'recent ⌄' || txt === 'recent v') && el.getBoundingClientRect().top < 150){
+          el.dataset.drdBound = '1';
+          el.style.cursor = 'pointer';
+          el.addEventListener('click', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            const r = el.getBoundingClientRect();
+            menu.style.top = (r.bottom + 8) + 'px';
+            menu.style.left = Math.max(12, r.left) + 'px';
+            menu.style.zIndex = '999999';
+            menu.classList.toggle('show');
+          });
+        }
+      });
+    }
+
+    bindRecent();
+    setInterval(bindRecent, 500);
+    document.addEventListener('click', e => {
+      if(!e.target.closest('#diosRecentDropdown') && !e.target.dataset.drdBound){
+        menu.classList.remove('show');
+      }
+    });
+  })();
+</script>
+
+
+<style id="diosFxThumbCSS">
+  .fx-strip{
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 6px 2px 4px;
+    scrollbar-width: none;
+  }
+  .fx-strip::-webkit-scrollbar{ display: none; }
+  .fx-card{
+    flex: 0 0 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .fx-thumb{
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.14);
+    background: #14141c;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .fx-thumb img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .fx-card.act .fx-thumb{
+    border-color: #e879f9;
+    transform: scale(1.06);
+    box-shadow: 0 0 14px rgba(232,121,249,0.7);
+  }
+  .fx-name{
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.82);
+    white-space: nowrap;
+  }
+  .fx-card.act .fx-name{
+    color: #f0abfc;
+  }
+</style>
+<script>
+  /* PRO EFFECTS STRIP WITH LIVE PHOTO THUMBNAILS */
+  const _origOpenEdToolFx = window.openEdTool;
+  window.openEdTool = function(tool, el){
+    const t = String(tool || '').toLowerCase();
+    if(t === 'effects' || t === 'fx' || t === 'filter' || t === 'filters'){
+      if(el){document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+      if(typeof closeToolsGrid === 'function') closeToolsGrid();
+      openProEffectsStrip();
+      return;
+    }
+    if(typeof _origOpenEdToolFx === 'function') _origOpenEdToolFx(tool, el);
+  };
+
+  /* Also intercept bottom Effects button directly */
+  document.addEventListener('click', e => {
+    const tb = e.target.closest('.ed-tool');
+    if(tb && tb.textContent.trim().toLowerCase().includes('effect')){
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));
+      tb.classList.add('active');
+      if(typeof closeToolsGrid === 'function') closeToolsGrid();
+      openProEffectsStrip();
+    }
+  }, true);
+
+  function openProEffectsStrip(){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    if(!window._filterOrig) window._filterOrig = im.src;
+    const thumbSrc = window._filterOrig;
+
+    const dr = document.getElementById('edDrawer');
+    const ct = document.getElementById('edDrawerContent');
+    dr.classList.add('show');
+
+    const effects = [
+      { n:'Original', f:'none' },
+      { n:'Crisp',    f:'contrast(1.18) saturate(1.15) brightness(1.04)' },
+      { n:'Cinema',   f:'contrast(1.22) saturate(0.88) sepia(0.18) brightness(0.96)' },
+      { n:'B&W',      f:'grayscale(1) contrast(1.18)' },
+      { n:'Pop',      f:'saturate(1.55) contrast(1.15) brightness(1.05)' },
+      { n:'Vivid',    f:'saturate(1.42) contrast(1.22) brightness(1.06)' },
+      { n:'Warm',     f:'sepia(0.28) saturate(1.28) brightness(1.05)' },
+      { n:'Cool',     f:'hue-rotate(18deg) saturate(1.12) brightness(1.02) contrast(1.08)' },
+      { n:'Moody',    f:'contrast(1.25) brightness(0.88) saturate(0.75)' },
+      { n:'Noir',     f:'grayscale(1) contrast(1.55) brightness(0.92)' },
+      { n:'Vintage',  f:'sepia(0.42) contrast(0.95) brightness(1.04) saturate(0.85)' },
+      { n:'Dreamy',   f:'brightness(1.12) contrast(0.92) saturate(1.22)' },
+      { n:'Retro',    f:'sepia(0.32) hue-rotate(-14deg) contrast(1.1) saturate(1.18)' },
+      { n:'Fade',     f:'contrast(0.82) brightness(1.1) saturate(0.82)' }
+    ];
+
+    ct.innerHTML = `<div class="fx-strip" id="fxStrip">
+      ${effects.map((x,i) => `
+        <div class="fx-card ${i===0?'act':''}" data-f="${x.f}" data-n="${x.n}">
+          <div class="fx-thumb"><img src="${thumbSrc}" style="filter:${x.f}" alt="${x.n}"></div>
+          <span class="fx-name">${x.n}</span>
+        </div>
+      `).join('')}
+    </div>`;
+
+    document.querySelectorAll('#fxStrip .fx-card').forEach(card => {
+      card.onclick = () => {
+        document.querySelectorAll('#fxStrip .fx-card').forEach(c => c.classList.remove('act'));
+        card.classList.add('act');
+        const f = card.dataset.f;
+        const n = card.dataset.n;
+        if(typeof window.tgApplyFilter === 'function'){
+          window.tgApplyFilter(f, n + ' Applied!');
+        }
+      };
+    });
+  }
+</script>
+
+
+<script id="diosRetouchThumbJS">
+  /* PRO RETOUCH STRIP WITH LIVE PHOTO THUMBNAILS */
+  const _origOpenEdToolRetouch = window.openEdTool;
+  window.openEdTool = function(tool, el){
+    const t = String(tool || '').toLowerCase();
+    if(t === 'retouch' || t === 'enhance' || t === 'beauty'){
+      if(el){document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+      if(typeof closeToolsGrid === 'function') closeToolsGrid();
+      openProRetouchStrip();
+      return;
+    }
+    if(typeof _origOpenEdToolRetouch === 'function') _origOpenEdToolRetouch(tool, el);
+  };
+
+  /* Also intercept bottom Retouch button directly */
+  document.addEventListener('click', e => {
+    const tb = e.target.closest('.ed-tool');
+    if(tb && tb.textContent.trim().toLowerCase().includes('retouch')){
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));
+      tb.classList.add('active');
+      if(typeof closeToolsGrid === 'function') closeToolsGrid();
+      openProRetouchStrip();
+    }
+  }, true);
+
+  function openProRetouchStrip(){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    if(!window._filterOrig) window._filterOrig = im.src;
+    const thumbSrc = window._filterOrig;
+
+    const dr = document.getElementById('edDrawer');
+    const ct = document.getElementById('edDrawerContent');
+    dr.classList.add('show');
+
+    const retouchItems = [
+      { n:'Original',   f:'none' },
+      { n:'AI Enhance', f:'contrast(1.15) saturate(1.22) brightness(1.06)' },
+      { n:'Bright',     f:'brightness(1.22) contrast(1.05)' },
+      { n:'Glow',       f:'brightness(1.14) saturate(1.28) contrast(1.08)' },
+      { n:'HD Sharp',   f:'contrast(1.28) saturate(1.12) brightness(1.03)' },
+      { n:'Smooth',     f:'contrast(0.92) brightness(1.08) saturate(1.05)' },
+      { n:'Soft Skin',  f:'brightness(1.1) contrast(0.9) sepia(0.08) saturate(1.08)' },
+      { n:'Clear',      f:'contrast(1.18) brightness(1.08) saturate(1.05)' },
+      { n:'Whiten',     f:'brightness(1.18) saturate(0.88) contrast(1.06)' },
+      { n:'Warm Glow',  f:'sepia(0.18) brightness(1.12) saturate(1.24)' },
+      { n:'Fresh',      f:'brightness(1.09) saturate(1.25) contrast(1.04) hue-rotate(4deg)' },
+      { n:'Radiant',    f:'brightness(1.16) contrast(1.12) saturate(1.32)' }
+    ];
+
+    ct.innerHTML = `<div class="fx-strip" id="rtStrip">
+      ${retouchItems.map((x,i) => `
+        <div class="fx-card ${i===0?'act':''}" data-f="${x.f}" data-n="${x.n}">
+          <div class="fx-thumb"><img src="${thumbSrc}" style="filter:${x.f}" alt="${x.n}"></div>
+          <span class="fx-name">${x.n}</span>
+        </div>
+      `).join('')}
+    </div>`;
+
+    document.querySelectorAll('#rtStrip .fx-card').forEach(card => {
+      card.onclick = () => {
+        document.querySelectorAll('#rtStrip .fx-card').forEach(c => c.classList.remove('act'));
+        card.classList.add('act');
+        const f = card.dataset.f;
+        const n = card.dataset.n;
+        if(typeof window.tgApplyFilter === 'function'){
+          window.tgApplyFilter(f, n + ' Applied!');
+        }
+      };
+    });
+  }
+</script>
+
+
+<style id="diosProStickersCSS">
+  .stk-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;}
+  .stk-tabs::-webkit-scrollbar{display:none;}
+  .stk-grid{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none;align-items:center;}
+  .stk-grid::-webkit-scrollbar{display:none;}
+  .stk-item{
+    flex:0 0 auto;min-width:56px;height:52px;padding:0 12px;border-radius:14px;
+    background:linear-gradient(180deg,rgba(255,255,255,0.11),rgba(255,255,255,0.03));
+    border:1px solid rgba(255,255,255,0.14);
+    display:flex;align-items:center;justify-content:center;
+    font-size:26px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.4);
+    transition:transform .12s ease,border-color .12s ease;
+  }
+  .stk-item:active{transform:scale(0.92);border-color:#e879f9;}
+  .stk-badge-prev{
+    font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:900;letter-spacing:0.6px;
+    padding:5px 10px;border-radius:8px;color:#fff;white-space:nowrap;
+  }
+</style>
+<script id="diosProStickersJS">
+  /* PRO UNIQUE STICKER PACK (BADGES + NEON SVGs + AESTHETIC EMOJIS) */
+  const _origOpenEdToolStk = window.openEdTool;
+  window.openEdTool = function(tool, el){
+    const t = String(tool || '').toLowerCase();
+    if(t === 'sticker' || t === 'stickers'){
+      if(el){document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+      if(typeof closeToolsGrid === 'function') closeToolsGrid();
+      openProStickerDrawer();
+      return;
+    }
+    if(typeof _origOpenEdToolStk === 'function') _origOpenEdToolStk(tool, el);
+  };
+
+  document.addEventListener('click', e => {
+    const tb = e.target.closest('.ed-tool');
+    if(tb && tb.textContent.trim().toLowerCase().includes('stick')){
+      e.stopImmediatePropagation(); e.preventDefault();
+      document.querySelectorAll('.ed-tool').forEach(b=>b.classList.remove('active'));
+      tb.classList.add('active');
+      if(typeof closeToolsGrid === 'function') closeToolsGrid();
+      openProStickerDrawer();
+    }
+  }, true);
+
+  const STK_PACKS = {
+    badges: [
+      {kind:'badge', text:'PRO',    bg:'#9333ea', glow:'#e879f9'},
+      {kind:'badge', text:'LIVE',   bg:'#ef4444', glow:'#fca5a5'},
+      {kind:'badge', text:'BOOYAH', bg:'#f59e0b', glow:'#fde047'},
+      {kind:'badge', text:'MVP',    bg:'#06b6d4', glow:'#67e8f9'},
+      {kind:'badge', text:'4K HD',  bg:'#10b981', glow:'#6ee7b7'},
+      {kind:'badge', text:'VIP',    bg:'#d946ef', glow:'#f0abfc'},
+      {kind:'badge', text:'#1',     bg:'#eab308', glow:'#fef08a'},
+      {kind:'badge', text:'NEW',    bg:'#3b82f6', glow:'#93c5fd'},
+      {kind:'badge', text:'GG',     bg:'#8b5cf6', glow:'#c4b5fd'},
+      {kind:'badge', text:'OP',     bg:'#ec4899', glow:'#f9a8d4'}
+    ],
+    icons: [
+      {kind:'svg', name:'Verified', color:'#22d3ee', svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#0ea5e9"/><path d="M20 33l8 8 16-18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`},
+      {kind:'svg', name:'Bolt',     color:'#facc15', svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><polygon points="36,4 12,36 30,36 26,60 52,26 34,26" fill="#facc15" stroke="#fff" stroke-width="2"/></svg>`},
+      {kind:'svg', name:'Heart',    color:'#f43f5e', svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 56S8 40 8 22a13 13 0 0 1 24-7 13 13 0 0 1 24 7c0 18-24 34-24 34z" fill="#f43f5e" stroke="#fff" stroke-width="2"/></svg>`},
+      {kind:'svg', name:'Crown',    color:'#f59e0b', svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M8 46L14 18l18 14 18-14 6 28H8z" fill="#f59e0b" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><rect x="8" y="48" width="48" height="6" rx="3" fill="#fde047"/></svg>`},
+      {kind:'svg', name:'Scope',    color:'#e81cff', svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#e81cff" stroke-width="4"><circle cx="32" cy="32" r="20"/><circle cx="32" cy="32" r="5" fill="#e81cff"/><line x1="32" y1="4" x2="32" y2="18"/><line x1="32" y1="46" x2="32" y2="60"/><line x1="4" y1="32" x2="18" y2="32"/><line x1="46" y1="32" x2="60" y2="32"/></svg>`},
+      {kind:'svg', name:'Star',     color:'#a855f7', svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><polygon points="32,4 40,22 60,24 45,38 49,58 32,48 15,58 19,38 4,24 24,22" fill="#a855f7" stroke="#fff" stroke-width="2"/></svg>`}
+    ],
+    vibes: ['⚡','💎','🚀','🎮','🎧','💀','🦋','🌙','❤️‍🔥','🥶','😈','🫡','🏆','🎯','🔥','👑','✨','💯','🎬','💸','🕶️','🐺','🦅','⚔️']
+  };
+
+  function openProStickerDrawer(){
+    const dr = document.getElementById('edDrawer');
+    const ct = document.getElementById('edDrawerContent');
+    dr.classList.add('show');
+
+    let curTab = 'badges';
+    function renderTab(){
+      let body = '';
+      if(curTab === 'badges'){
+        body = STK_PACKS.badges.map((b,i) => `
+          <div class="stk-item" data-kind="badge" data-idx="${i}">
+            <span class="stk-badge-prev" style="background:${b.bg};box-shadow:0 0 12px ${b.glow};">${b.text}</span>
+          </div>`).join('');
+      } else if(curTab === 'icons'){
+        body = STK_PACKS.icons.map((ic,i) => `
+          <div class="stk-item" data-kind="svg" data-idx="${i}" title="${ic.name}">
+            <div style="width:34px;height:34px;">${ic.svg}</div>
+          </div>`).join('');
+      } else {
+        body = STK_PACKS.vibes.map(em => `<div class="stk-item" data-kind="emoji" data-val="${em}">${em}</div>`).join('');
+      }
+
+      ct.innerHTML = `
+        <div class="stk-tabs" id="stkTabs">
+          <button class="ed-chip ${curTab==='badges'?'gold':''}" data-tab="badges">Badges</button>
+          <button class="ed-chip ${curTab==='icons'?'gold':''}" data-tab="icons">Neon Art</button>
+          <button class="ed-chip ${curTab==='vibes'?'gold':''}" data-tab="vibes">Vibes</button>
+        </div>
+        <div class="stk-grid" id="stkGrid">${body}</div>`;
+
+      document.querySelectorAll('#stkTabs .ed-chip').forEach(btn => {
+        btn.onclick = () => { curTab = btn.dataset.tab; renderTab(); };
+      });
+      document.querySelectorAll('#stkGrid .stk-item').forEach(el => {
+        el.onclick = () => {
+          const k = el.dataset.kind;
+          if(k === 'emoji') openUniversalStickerModal({kind:'emoji', val: el.dataset.val});
+          else if(k === 'badge') openUniversalStickerModal(STK_PACKS.badges[+el.dataset.idx]);
+          else if(k === 'svg') openUniversalStickerModal(STK_PACKS.icons[+el.dataset.idx]);
+        };
+      });
+    }
+    renderTab();
+  }
+
+  function openUniversalStickerModal(item){
+    const im = document.getElementById('photoImg');
+    if(!im || !im.src) return;
+    const old = document.getElementById('proStickerModal');
+    if(old) old.remove();
+
+    let innerHTML = '';
+    if(item.kind === 'emoji') innerHTML = item.val;
+    else if(item.kind === 'badge') innerHTML = `<span style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:900;background:${item.bg};color:#fff;padding:0.28em 0.65em;border-radius:0.35em;box-shadow:0 0 22px ${item.glow};letter-spacing:0.04em;display:inline-block;">${item.text}</span>`;
+    else if(item.kind === 'svg') innerHTML = `<div style="width:1.4em;height:1.4em;">${item.svg}</div>`;
+
+    const m = document.createElement('div');
+    m.id = 'proStickerModal';
+    m.innerHTML = `
+      <div class="pt-top">
+        <button class="cm-btn" onclick="document.getElementById('proStickerModal').remove()">Cancel</button>
+        <span style="font-weight:700;font-size:15px;">Move & Resize Sticker</span>
+        <button class="cm-btn done" id="psApplyBtn">Apply</button>
+      </div>
+      <div class="ps-stage" id="psStage">
+        <img id="psImg" src="${im.src}" alt="">
+        <div id="psDragStk">${innerHTML}</div>
+      </div>
+      <div class="pt-bot">
+        <div class="sl-row"><span>Size</span><input type="range" id="psSize" min="24" max="180" value="72"></div>
+        <div class="sl-row"><span>Rotate</span><input type="range" id="psRot" min="-180" max="180" value="0"></div>
+      </div>`;
+    document.body.appendChild(m);
+
+    const stk = document.getElementById('psDragStk');
+    const sz = document.getElementById('psSize');
+    const rot = document.getElementById('psRot');
+    const stage = document.getElementById('psStage');
+    const psImg = document.getElementById('psImg');
+
+    let st = { x:0, y:0, size:72, rot:0 };
+    function renderStk(){
+      stk.style.fontSize = st.size + 'px';
+      stk.style.transform = `translate(calc(-50% + ${st.x}px), calc(-50% + ${st.y}px)) rotate(${st.rot}deg)`;
+    }
+    renderStk();
+
+    sz.oninput = () => { st.size = parseInt(sz.value); renderStk(); };
+    rot.oninput = () => { st.rot = parseInt(rot.value); renderStk(); };
+
+    let drag = false, sx = 0, sy = 0;
+    stk.onpointerdown = e => { drag = true; sx = e.clientX - st.x; sy = e.clientY - st.y; e.preventDefault(); };
+    stage.onpointermove = e => {
+      if(!drag) return;
+      const ir = psImg.getBoundingClientRect();
+      const tr = stk.getBoundingClientRect();
+      const maxX = Math.max(0, (ir.width - tr.width)/2);
+      const maxY = Math.max(0, (ir.height - tr.height)/2);
+      st.x = Math.max(-maxX, Math.min(maxX, e.clientX - sx));
+      st.y = Math.max(-maxY, Math.min(maxY, e.clientY - sy));
+      renderStk();
+    };
+    window.addEventListener('pointerup', () => drag = false);
+
+    document.getElementById('psApplyBtn').onclick = () => {
+      const ir = psImg.getBoundingClientRect();
+      const tr = stk.getBoundingClientRect();
+      const cx = (tr.left + tr.width/2 - ir.left) / ir.width;
+      const cy = (tr.top + tr.height/2 - ir.top) / ir.height;
+      const scale = (psImg.naturalWidth || 1000) / ir.width;
+      const fSize = Math.round(st.size * scale);
+
+      if(item.kind === 'emoji'){
+        bakeCanvas((c, x, imOrig) => {
+          x.drawImage(imOrig, 0, 0);
+          x.save(); x.translate(cx*c.width, cy*c.height); x.rotate(st.rot*Math.PI/180);
+          x.font = `${fSize}px serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+          x.fillText(item.val, 0, 0); x.restore();
+        });
+        m.remove(); setEdStatus('Sticker Applied!');
+      } else if(item.kind === 'badge'){
+        bakeCanvas((c, x, imOrig) => {
+          x.drawImage(imOrig, 0, 0);
+          x.save(); x.translate(cx*c.width, cy*c.height); x.rotate(st.rot*Math.PI/180);
+          x.font = `900 ${Math.round(fSize*0.62)}px "Plus Jakarta Sans", sans-serif`;
+          const tw = x.measureText(item.text).width;
+          const bw = tw + fSize*0.9, bh = fSize*1.15;
+          x.shadowColor = item.glow; x.shadowBlur = fSize*0.35;
+          x.fillStyle = item.bg;
+          x.beginPath();
+          const rr = fSize*0.24;
+          x.moveTo(-bw/2+rr, -bh/2); x.arcTo(bw/2,-bh/2,bw/2,bh/2,rr); x.arcTo(bw/2,bh/2,-bw/2,bh/2,rr);
+          x.arcTo(-bw/2,bh/2,-bw/2,-bh/2,rr); x.arcTo(-bw/2,-bh/2,bw/2,-bh/2,rr); x.closePath();
+          x.fill();
+          x.shadowBlur = 0; x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+          x.fillText(item.text, 0, 2); x.restore();
+        });
+        m.remove(); setEdStatus('Badge Applied!');
+      } else if(item.kind === 'svg'){
+        const svgImg = new Image();
+        const blob = new Blob([item.svg], {type:'image/svg+xml'});
+        const url = URL.createObjectURL(blob);
+        svgImg.onload = () => {
+          bakeCanvas((c, x, imOrig) => {
+            x.drawImage(imOrig, 0, 0);
+            const s = Math.round(fSize * 1.4);
+            x.save(); x.translate(cx*c.width, cy*c.height); x.rotate(st.rot*Math.PI/180);
+            x.drawImage(svgImg, -s/2, -s/2, s, s); x.restore();
+          });
+          URL.revokeObjectURL(url); m.remove(); setEdStatus('Sticker Applied!');
+        };
+        svgImg.src = url;
+      }
+    };
+  }
+</script>
+
+
+<script id="diosOverrideAIInvert">
+  (function(){
+    // Override common function names that trigger AI Invert
+    ['tgAIReplace','tgAiReplace','aiReplace','tgInvert','doAIReplace'].forEach(fn => {
+      if(typeof window[fn] === 'function' || fn in window){
+        window[fn] = function(){
+          if(typeof closeToolsGrid === 'function') closeToolsGrid();
+          if(typeof openColorReplaceDrawer === 'function') openColorReplaceDrawer();
+        };
+      }
+    });
+
+    // Also override setEdStatus so if 'AI Invert!' ever fires, it opens the real AI Replace drawer instead
+    const _origSetStatus = window.setEdStatus;
+    window.setEdStatus = function(msg){
+      if(String(msg || '').toLowerCase().includes('invert')){
+        if(typeof closeToolsGrid === 'function') closeToolsGrid();
+        if(typeof openColorReplaceDrawer === 'function') openColorReplaceDrawer();
+        return;
+      }
+      if(typeof _origSetStatus === 'function') _origSetStatus(msg);
+    };
+  })();
+</script>
+
+
+<script id="diosForceAIRepDOM">
+  (function(){
+    function bindAIReplace(){
+      document.querySelectorAll('div, button, li, span').forEach(el => {
+        if(el.dataset.aiRepFixed) return;
+        const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if(txt === 'AI Replace'){
+          const target = el.closest('.tg-item, button') || el;
+          target.removeAttribute('onclick');
+          target.onclick = function(e){
+            e.preventDefault();
+            e.stopPropagation();
+            if(typeof closeToolsGrid === 'function') closeToolsGrid();
+            if(typeof openColorReplaceDrawer === 'function') openColorReplaceDrawer();
+            return false;
+          };
+          el.dataset.aiRepFixed = '1';
+          target.dataset.aiRepFixed = '1';
+        }
+      });
+    }
+    bindAIReplace();
+    setInterval(bindAIReplace, 400);
+  })();
+</script>
+
+
+<style id="diosAIModalCSS">
+  #aiReplaceModal{
+    position:fixed;inset:0;background:rgba(6,6,10,0.82);backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);z-index:999999;display:flex;align-items:center;
+    justify-content:center;padding:18px;font-family:'Plus Jakarta Sans',sans-serif;color:#fff;
+  }
+  .air-card{
+    width:100%;max-width:380px;border-radius:22px;padding:18px;
+    background:linear-gradient(180deg,rgba(32,26,48,0.96),rgba(14,12,22,0.98));
+    border:1px solid rgba(232,121,249,0.35);
+    box-shadow:0 20px 50px rgba(0,0,0,0.75),inset 0 1px 0 rgba(255,255,255,0.16);
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .air-title{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:15px;color:#f0abfc;}
+  .air-close{
+    width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);
+    background:rgba(255,255,255,0.08);color:#fff;font-size:15px;cursor:pointer;
+  }
+  .air-input{
+    width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,0.18);
+    background:rgba(255,255,255,0.06);color:#fff;font-size:13px;outline:none;box-sizing:border-box;
+  }
+  .air-presets{display:flex;flex-wrap:wrap;gap:8px;}
+  .air-status{font-size:12px;color:rgba(255,255,255,0.75);text-align:center;min-height:16px;}
+</style>
+<script id="diosAIModalJS">
+  window.openColorReplaceDrawer = function(){
+    if(typeof closeToolsGrid === 'function') closeToolsGrid();
+    const old = document.getElementById('aiReplaceModal');
+    if(old) old.remove();
+
+    const m = document.createElement('div');
+    m.id = 'aiReplaceModal';
+    m.innerHTML = `
+      <div class="air-card">
+        <div class="air-title">
+          <span>✨ AI Replace (Free Cloud AI)</span>
+          <button class="air-close" id="airClose">✕</button>
+        </div>
+        <input type="text" class="air-input" id="airPrompt" placeholder="e.g. cyberpunk neon city, anime style, snow...">
+        <div class="air-presets" id="airPresets">
+          <button class="ed-chip" data-p="cyberpunk neon lighting, ultra detailed 4k">Cyberpunk</button>
+          <button class="ed-chip" data-p="anime style vibrant colors masterpiece">Anime</button>
+          <button class="ed-chip" data-p="golden hour cinematic sunset lighting">Sunset</button>
+          <button class="ed-chip" data-p="snowy winter background dramatic">Snow</button>
+          <button class="ed-chip" data-p="fantasy glowing forest magical">Fantasy</button>
+        </div>
+        <div class="air-status" id="airStatus"></div>
+        <div class="ed-row" style="justify-content:flex-end;gap:8px;">
+          <button class="ed-chip" id="airCancel">Cancel</button>
+          <button class="ed-chip gold" id="airGo">Generate AI</button>
+        </div>
+      </div>`;
+    document.body.appendChild(m);
+
+    const inp = document.getElementById('airPrompt');
+    const st = document.getElementById('airStatus');
+
+    document.getElementById('airClose').onclick = () => m.remove();
+    document.getElementById('airCancel').onclick = () => m.remove();
+    m.addEventListener('click', e => { if(e.target === m) m.remove(); });
+
+    document.querySelectorAll('#airPresets .ed-chip').forEach(b => {
+      b.onclick = () => { inp.value = b.dataset.p; };
+    });
+
+    document.getElementById('airGo').onclick = async () => {
+      const prompt = (inp.value || '').trim();
+      if(!prompt){ st.textContent = 'Pehle kuch prompt likh ya preset choose kar!'; return; }
+      st.textContent = '⏳ Free AI generate kar raha hai... (5-10 sec)';
+      try {
+        const seed = Math.floor(Math.random() * 999999);
+        const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&seed=${seed}&nologo=true`;
+        const res = await fetch(url);
+        if(!res.ok) throw new Error('Network error');
+        const blob = await res.blob();
+        const im = document.getElementById('photoImg');
+        if(typeof pushHist === 'function') pushHist();
+        window.selectedFile = new File([blob], 'DIOS_ai_replace.png', {type:'image/png'});
+        if(im){ im.style.filter = 'none'; im.src = URL.createObjectURL(blob); }
+        if(typeof _resetOrigCaches === 'function') _resetOrigCaches();
+        st.textContent = '✅ Done!';
+        setTimeout(() => m.remove(), 350);
+        if(typeof setEdStatus === 'function') setEdStatus('AI Generated!');
+      } catch(err) {
+        st.textContent = '❌ Network ya AI busy — ek baar aur try kar.';
+      }
+    };
+  };
+</script>
+
+
+<style id="diosAIRepCleanCSS">
+  .air-prog-wrap{
+    width:100%;height:6px;background:rgba(255,255,255,0.12);
+    border-radius:99px;overflow:hidden;margin-top:8px;display:none;
+  }
+  .air-prog-bar{
+    width:0%;height:100%;
+    background:linear-gradient(90deg,#a855f7,#e879f9,#22d3ee);
+    border-radius:99px;transition:width 0.15s linear;
+  }
+  .air-prog-txt{
+    font-size:11px;font-weight:700;color:#f0abfc;text-align:center;
+    margin-top:4px;display:none;
+  }
+</style>
+<script id="diosAIRepCleanJS">
+  /* REAL PHOTO-TO-PHOTO AI REPLACE (USES USER PHOTO AS REFERENCE VIA COLAB/CLOUDFLARE BACKEND) */
+  window.DIOS_AI_API = localStorage.getItem('dios_ai_api') || '';
+
+  window.openColorReplaceDrawer = function(){
+    if(typeof closeToolsGrid === 'function') closeToolsGrid();
+    const dr = document.getElementById('edDrawer');
+    const ct = document.getElementById('edDrawerContent');
+    if(!dr || !ct) return;
+    dr.classList.add('show');
+
+    const styles = [
+      { n:'Cyberpunk', p:'cyberpunk neon lighting ultra detailed 4k cinematic' },
+      { n:'Anime',     p:'vibrant anime art style masterpiece detailed' },
+      { n:'Sunset',    p:'golden hour cinematic sunset warm lighting 4k' },
+      { n:'Snow',      p:'snowy winter wonderland dramatic lighting realistic' },
+      { n:'Fantasy',   p:'fantasy glowing magical forest epic lighting 4k' },
+      { n:'Neon City', p:'futuristic neon city rain reflections night 4k' }
+    ];
+
+    ct.innerHTML = `
+      <div class="sl-wrap" style="gap:6px;">
+        <div class="ed-row" id="airStyleRow" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;">
+          ${styles.map(x => `<button class="ed-chip" data-n="${x.n}" data-p="${x.p}" style="flex:0 0 auto;">${x.n}</button>`).join('')}
+          <button class="ed-chip" id="airSetApi" style="flex:0 0 auto;border-color:rgba(34,211,238,0.45);">API</button>
+        </div>
+        <div class="air-prog-wrap" id="airProgWrap"><div class="air-prog-bar" id="airProgBar"></div></div>
+        <div class="air-prog-txt" id="airProgTxt"></div>
+      </div>`;
+
+    const pWrap = document.getElementById('airProgWrap');
+    const pBar  = document.getElementById('airProgBar');
+    const pTxt  = document.getElementById('airProgTxt');
+    let timer = null;
+
+    function showErr(msg){
+      if(timer) clearInterval(timer);
+      pWrap.style.display = 'none';
+      pTxt.style.color = '#fca5a5';
+      pTxt.textContent = msg;
+      pTxt.style.display = 'block';
+    }
+
+    document.getElementById('airSetApi').onclick = () => {
+      const url = prompt('Apna Colab / Cloudflare Tunnel URL daal (e.g. https://xxxx.trycloudflare.com):', window.DIOS_AI_API);
+      if(url !== null){
+        window.DIOS_AI_API = url.trim().replace(/\/+$/, '');
+        localStorage.setItem('dios_ai_api', window.DIOS_AI_API);
+        pTxt.style.color = '#6ee7b7';
+        pTxt.textContent = window.DIOS_AI_API ? 'API URL saved!' : 'API URL cleared';
+        pTxt.style.display = 'block';
+      }
+    };
+
+    document.querySelectorAll('#airStyleRow .ed-chip[data-p]').forEach(btn => {
+      btn.onclick = async () => {
+        document.querySelectorAll('#airStyleRow .ed-chip').forEach(x => x.classList.remove('gold'));
+        btn.classList.add('gold');
+
+        if(!window.DIOS_AI_API){
+          showErr('Pehle API button se Colab URL connect kar (photo reference ke liye).');
+          return;
+        }
+
+        const im = document.getElementById('photoImg');
+        if(!im || !im.src){
+          showErr('Pehle koi photo open kar.');
+          return;
+        }
+
+        const name = btn.dataset.n;
+        const promptText = btn.dataset.p;
+
+        if(timer) clearInterval(timer);
+        let pct = 0;
+        pTxt.style.color = '#f0abfc';
+        pWrap.style.display = 'block';
+        pTxt.style.display = 'block';
+        pBar.style.width = '0%';
+        pTxt.textContent = name + ' — 0%';
+
+        timer = setInterval(() => {
+          if(pct < 92){
+            pct += Math.max(1, Math.round((95 - pct) * 0.08));
+            pBar.style.width = pct + '%';
+            pTxt.textContent = name + ' — ' + pct + '%';
+          }
+        }, 250);
+
+        try {
+          const respImg = await fetch(im.src);
+          const blob = await respImg.blob();
+          const fd = new FormData();
+          fd.append('image', blob, 'input.png');
+          fd.append('prompt', promptText);
+
+          const res = await fetch(window.DIOS_AI_API + '/img2img', { method: 'POST', body: fd });
+          if(!res.ok) throw new Error('Server error ' + res.status);
+          const outBlob = await res.blob();
+          if(!outBlob.type.startsWith('image/')) throw new Error('Invalid image response');
+
+          clearInterval(timer);
+          pBar.style.width = '100%';
+          pTxt.textContent = name + ' — 100%';
+
+          if(typeof pushHist === 'function') pushHist();
+          window.selectedFile = new File([outBlob], 'DIOS_ai_replace.png', {type:'image/png'});
+          im.style.filter = 'none';
+          im.src = URL.createObjectURL(outBlob);
+          if(typeof _resetOrigCaches === 'function') _resetOrigCaches();
+          if(typeof setEdStatus === 'function') setEdStatus(name + ' Done!');
+          setTimeout(() => { pWrap.style.display = 'none'; pTxt.style.display = 'none'; }, 700);
+        } catch(err) {
+          showErr('AI Server connect nahi hua — Colab chalu hai ya nahi check kar.');
+        }
+      };
+    });
+  };
+</script>
+
+
+<script id="diosStepBackJS">
+  /* STEP-BY-STEP HARDWARE / GESTURE BACK BUTTON HANDLER */
+  (function(){
+    // Push one guard state so the first Back press doesn't exit the app
+    history.pushState({ diosApp: true }, '', location.href);
+
+    window.addEventListener('popstate', function(){
+      // 1. Close full-screen tool modals first (Draw, Shape, Sticker, AI modal)
+      const modals = ['proDrawModal', 'proShapeModal', 'proStickerModal', 'aiReplaceModal'];
+      for(const id of modals){
+        const el = document.getElementById(id);
+        if(el){
+          el.remove();
+          history.pushState({ diosApp: true }, '', location.href);
+          return;
+        }
+      }
+
+      // 2. Close Recent dropdown if open
+      const dd = document.getElementById('diosRecentDropdown');
+      if(dd && dd.classList.contains('show')){
+        dd.classList.remove('show');
+        history.pushState({ diosApp: true }, '', location.href);
+        return;
+      }
+
+      // 3. Close Tools Grid if open
+      const tg = document.getElementById('toolsGrid') || document.querySelector('.tools-grid.show, .tg-overlay.show');
+      if(tg && (tg.classList.contains('show') || tg.classList.contains('open') || tg.style.display === 'block' || tg.style.display === 'flex')){
+        if(typeof closeToolsGrid === 'function') closeToolsGrid();
+        tg.classList.remove('show', 'open', 'active');
+        history.pushState({ diosApp: true }, '', location.href);
+        return;
+      }
+
+      // 4. Close Bottom Drawer (Curves, Effects, Retouch, Border, AI Replace, etc.)
+      const dr = document.getElementById('edDrawer');
+      if(dr && dr.classList.contains('show')){
+        const closeBtn = document.getElementById('diosDrawerCloseBtn');
+        if(closeBtn) closeBtn.click();
+        else dr.classList.remove('show');
+        history.pushState({ diosApp: true }, '', location.href);
+        return;
+      }
+
+      // 5. Nothing open -> keep app open with a gentle re-push (double-back to exit if needed)
+      if(!window._diosExitConfirm){
+        window._diosExitConfirm = true;
+        if(typeof setEdStatus === 'function') setEdStatus('Exit ke liye ek baar aur Back dabaye');
+        history.pushState({ diosApp: true }, '', location.href);
+        setTimeout(() => { window._diosExitConfirm = false; }, 2000);
+      }
+    });
   })();
 </script>
 
