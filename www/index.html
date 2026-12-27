@@ -4729,6 +4729,10 @@
 
 
 <div id="diosDlToast" style="position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#181822;color:#fff;border:1px solid #9353f5;padding:9px 16px;border-radius:99px;font-size:12px;font-weight:700;z-index:999999;display:none;white-space:nowrap;"></div>
+
+
+
+<div id="diosDlToast" style="position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#181822;color:#fff;border:1px solid #9353f5;padding:9px 16px;border-radius:99px;font-size:12px;font-weight:700;z-index:999999;display:none;white-space:nowrap;"></div>
 <script id="diosDownloadShareFixJS">
   (function(){
     function showToast(msg) {
@@ -4736,7 +4740,7 @@
       if (!t) return;
       t.textContent = msg;
       t.style.display = 'block';
-      setTimeout(() => { t.style.display = 'none'; }, 2200);
+      setTimeout(() => { t.style.display = 'none'; }, 2500);
     }
 
     function getPhotoDataUrl() {
@@ -4756,42 +4760,62 @@
       }
     }
 
-    function savePhoto() {
-      const url = getPhotoDataUrl();
-      if (!url) { showToast('No photo found'); return; }
-      const name = 'DIOS-Studio-' + Date.now() + '.png';
-      try {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        showToast('Saved: ' + name);
-      } catch (e) {
-        window.open(url, '_blank');
-        showToast('Opening image to save...');
+    async function saveNative(isShare) {
+      const dataUrl = getPhotoDataUrl();
+      if (!dataUrl) { showToast('No photo found!'); return; }
+      const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+      const fileName = 'DIOS-Studio-' + Date.now() + '.png';
+
+      const Cap = window.Capacitor;
+      const FS = Cap && Cap.Plugins && Cap.Plugins.Filesystem;
+      const Share = Cap && Cap.Plugins && Cap.Plugins.Share;
+
+      if (FS) {
+        try {
+          const dir = isShare ? 'CACHE' : 'DOCUMENTS';
+          const res = await FS.writeFile({
+            path: fileName,
+            data: base64,
+            directory: dir
+          });
+
+          if (isShare && Share) {
+            await Share.share({
+              title: 'DIOS Studio Edit',
+              url: res.uri,
+              dialogTitle: 'Share Photo'
+            });
+            return;
+          }
+          showToast('Saved: Documents/' + fileName);
+          return;
+        } catch (err) {
+          showToast('Save error: ' + (err.message || err));
+          return;
+        }
       }
+
+      // Browser fallback
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = fileName;
+      a.click();
+      showToast('Saved: ' + fileName);
     }
 
+    // Override original downloadPhoto()
+    window.downloadPhoto = function() { saveNative(false); };
+
+    // Bind top-right .ed-circle buttons (Download vs Share)
     window.addEventListener('click', function(e) {
       const btn = e.target.closest('button.ed-circle, .ed-circle');
       if (!btn) return;
       const r = btn.getBoundingClientRect();
-      // Only target top-right Download & Share circles
       if (r.top > 80 || r.left < 180) return;
-
       e.preventDefault();
       e.stopImmediatePropagation();
-
-      if (r.left >= 290) {
-        // Share button (far right)
-        showToast('Saving photo to share...');
-        savePhoto();
-      } else {
-        // Download button
-        savePhoto();
-      }
+      const isShare = (btn.getAttribute('title') || '').toLowerCase().includes('share') || r.left >= 290;
+      saveNative(isShare);
     }, true);
   })();
 </script>
