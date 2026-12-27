@@ -4338,7 +4338,7 @@
     transform: translateX(-50%);
     background: #181822;
     color: #fff;
-    border: 1px solid #3f3f52;
+    border: 1px solid rgba(255, 255, 255, 0.18);
     padding: 10px 18px;
     border-radius: 99px;
     font-size: 13px;
@@ -4589,12 +4589,12 @@
 <style id="diosVertZoomCSS">
   #diosVertZoomWrap {
     position: fixed;
-    right: 10px;
+    left: 10px;
     top: 50%;
     transform: translateY(-50%);
     z-index: 9500;
-    background: rgba(20, 20, 28, 0.86);
-    border: 1px solid #3f3f52;
+    background: rgba(20, 20, 28, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 99px;
     padding: 10px 6px;
     display: none;
@@ -4602,7 +4602,7 @@
     align-items: center;
     gap: 8px;
     backdrop-filter: blur(6px);
-    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    box-shadow: none; opacity: 0.72;
   }
   #diosVertZoomPct {
     color: #e81cff;
@@ -4718,6 +4718,106 @@
     }
     setInterval(hideYellowGarbage, 300);
     hideYellowGarbage();
+  })();
+</script>
+
+
+<script id="diosDownloadShareFixJS">
+  (function(){
+    function getActiveImageElement() {
+      const im = document.getElementById('photoImg');
+      if (im && im.src && im.offsetParent !== null) return im;
+      const cv = document.querySelector('canvas');
+      if (cv && cv.offsetParent !== null) return cv;
+      return im;
+    }
+
+    async function getImageBlob() {
+      const el = getActiveImageElement();
+      if (!el) return null;
+
+      if (el.tagName === 'CANVAS') {
+        return new Promise(res => el.toBlob(res, 'image/png', 1.0));
+      }
+
+      // Draw img to canvas for reliable export
+      const c = document.createElement('canvas');
+      const w = el.naturalWidth || el.width || 1080;
+      const h = el.naturalHeight || el.height || 1080;
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(el, 0, 0, w, h);
+      return new Promise(res => c.toBlob(res, 'image/png', 1.0));
+    }
+
+    async function doDownload() {
+      const blob = await getImageBlob();
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'DIOS-Studio-' + Date.now() + '.png';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 300);
+    }
+
+    async function doShare() {
+      const blob = await getImageBlob();
+      if (!blob) return;
+      const file = new File([blob], 'DIOS-Studio-' + Date.now() + '.png', { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'DIOS Studio Edit'
+          });
+          return;
+        } catch (err) {
+          // User cancelled share or WebView blocked it
+        }
+      }
+      // Fallback: download image if WebView share API is unavailable
+      doDownload();
+    }
+
+    // Intercept clicks on Download & Share icon buttons at the top-right
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('button, [role="button"], .icon-btn');
+      if (!btn) return;
+      if (btn.closest('#diosVertZoomWrap, #diosProgOverlay')) return;
+
+      const label = (
+        (btn.getAttribute('aria-label') || '') + ' ' +
+        (btn.getAttribute('title') || '') + ' ' +
+        (btn.id || '') + ' ' +
+        (btn.className || '') + ' ' +
+        (btn.innerText || '')
+      ).toLowerCase();
+
+      const rect = btn.getBoundingClientRect();
+      const isTopRight = rect.top < 110 && rect.right > window.innerWidth * 0.55;
+
+      // Match by keyword or top-right icon position
+      if (label.includes('download') || label.includes('save') || label.includes('export') || (isTopRight && rect.left < window.innerWidth * 0.82 && !label.includes('share'))) {
+        if (label.includes('download') || label.includes('save') || label.includes('export') || btn.querySelector('svg')) {
+          e.preventDefault();
+          doDownload();
+          return;
+        }
+      }
+
+      if (label.includes('share') || (isTopRight && rect.left >= window.innerWidth * 0.82 && btn.querySelector('svg'))) {
+        e.preventDefault();
+        doShare();
+        return;
+      }
+    }, true);
   })();
 </script>
 
