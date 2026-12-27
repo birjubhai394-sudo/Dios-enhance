@@ -4741,16 +4741,25 @@
 
 
 
+
+
+
 <script id="diosPinchZoomJS">
   (function(){
     let scale = 1, tx = 0, ty = 0;
-    let lastDist = 0;
-    let lastX = 0, lastY = 0;
+    let lastDist = 0, lastX = 0, lastY = 0;
     let mode = 'none';
     let lastTap = 0;
+    let boundStage = null;
 
     function getImg() {
       return document.getElementById('photoImg');
+    }
+
+    function getStage() {
+      const im = getImg();
+      if (!im) return null;
+      return im.closest('.ed-stage, #photoWrap') || im.parentElement;
     }
 
     function apply() {
@@ -4770,37 +4779,29 @@
       return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
     }
 
-    function isEditor(el) {
-      const im = getImg();
-      if (!im) return false;
-      if (el.closest('button, .ed-circle, .ed-chip, input, #diosDlToast, .ed-drawer, .ed-sheet, .ed-panel, .ed-bar, .ed-bottom, .ed-tabs, .fx-strip, .filter-strip, [id*="drawer" i], [id*="panel" i], [id*="strip" i], [class*="drawer" i], [class*="bottom" i], [class*="sheet" i], [class*="strip" i], [class*="tabs" i]')) {
-        return false;
-      }
-      // Also ignore any touch in the bottom 36% of the screen where filter bar sits
-      const stage = im.closest('.ed-stage, #photoWrap');
-      if (stage) {
-        const rect = stage.getBoundingClientRect();
-        if (window.event && window.event.touches && window.event.touches[0]) {
-          const ty = window.event.touches[0].clientY;
-          if (ty > rect.bottom) return false;
-        }
-      }
-      return im.contains(el) || (im.parentElement && im.parentElement.contains(el));
+    function isInsideStage(e) {
+      const stage = getStage();
+      if (!stage) return false;
+      if (e.target.closest('button, .ed-circle, .ed-chip, input, #diosDlToast, .fx-strip, #edDrawerContent, #fxStrip, #rtStrip')) return false;
+      const rect = stage.getBoundingClientRect();
+      const t = e.touches && e.touches[0];
+      if (!t) return false;
+      if (t.clientY > rect.bottom || t.clientY < rect.top) return false;
+      return true;
     }
 
-    window.addEventListener('touchstart', function(e) {
-      if (!isEditor(e.target)) return;
-
+    function onStart(e) {
+      if (!isInsideStage(e)) return;
       if (e.touches.length === 2) {
         e.preventDefault();
-        e.stopImmediatePropagation();
+        e.stopPropagation();
         mode = 'pinch';
         lastDist = dist(e.touches[0], e.touches[1]);
       } else if (e.touches.length === 1) {
         const now = Date.now();
         if (now - lastTap < 260 && mode !== 'pinch') {
           e.preventDefault();
-          e.stopImmediatePropagation();
+          e.stopPropagation();
           scale = 1; tx = 0; ty = 0;
           apply();
           lastTap = 0;
@@ -4813,35 +4814,32 @@
           lastY = e.touches[0].clientY;
         }
       }
-    }, { passive: false, capture: true });
+    }
 
-    window.addEventListener('touchmove', function(e) {
+    function onMove(e) {
       if (mode === 'none') return;
       if (e.touches.length === 2 && mode === 'pinch') {
         e.preventDefault();
-        e.stopImmediatePropagation();
+        e.stopPropagation();
         const d = dist(e.touches[0], e.touches[1]);
         if (lastDist > 10 && d > 10) {
-          const factor = d / lastDist;
-          scale = Math.max(1, Math.min(5, scale * factor));
+          scale = Math.max(1, Math.min(5, scale * (d / lastDist)));
           if (scale <= 1.02) { tx = 0; ty = 0; }
         }
         lastDist = d;
         apply();
       } else if (e.touches.length === 1 && mode === 'pan' && scale > 1.05) {
         e.preventDefault();
-        e.stopImmediatePropagation();
-        const dx = e.touches[0].clientX - lastX;
-        const dy = e.touches[0].clientY - lastY;
-        tx += dx;
-        ty += dy;
+        e.stopPropagation();
+        tx += e.touches[0].clientX - lastX;
+        ty += e.touches[0].clientY - lastY;
         lastX = e.touches[0].clientX;
         lastY = e.touches[0].clientY;
         apply();
       }
-    }, { passive: false, capture: true });
+    }
 
-    window.addEventListener('touchend', function(e) {
+    function onEnd(e) {
       if (e.touches.length < 2) lastDist = 0;
       if (e.touches.length === 0) mode = 'none';
       if (e.touches.length === 1 && mode === 'pinch') {
@@ -4849,7 +4847,24 @@
         lastX = e.touches[0].clientX;
         lastY = e.touches[0].clientY;
       }
-    }, { passive: true, capture: true });
+    }
+
+    function bind() {
+      const stage = getStage();
+      if (!stage || stage === boundStage) return;
+      if (boundStage) {
+        boundStage.removeEventListener('touchstart', onStart);
+        boundStage.removeEventListener('touchmove', onMove);
+        boundStage.removeEventListener('touchend', onEnd);
+      }
+      stage.addEventListener('touchstart', onStart, { passive: false });
+      stage.addEventListener('touchmove', onMove, { passive: false });
+      stage.addEventListener('touchend', onEnd, { passive: true });
+      boundStage = stage;
+    }
+
+    bind();
+    new MutationObserver(bind).observe(document.documentElement, { childList: true, subtree: true });
   })();
 </script>
 
