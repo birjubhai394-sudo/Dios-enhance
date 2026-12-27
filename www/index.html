@@ -4398,5 +4398,60 @@
   })();
 </script>
 
+
+<script id="diosGlobalActionLoaderJS">
+  (function(){
+    let loaderTimer = null;
+    let busy = false;
+
+    function trigger1SecLoader(label) {
+      const ov = document.getElementById('diosProgOverlay');
+      const bar = document.getElementById('diosProgBar');
+      const num = document.getElementById('diosProgPct');
+      const lbl = document.getElementById('diosProgText');
+      if (!ov) return;
+
+      // Avoid clashing with 4K Enhancer's own longer progress
+      if (lbl && (lbl.textContent || '').includes('4K') && ov.style.display === 'flex') return;
+
+      busy = true;
+      clearTimeout(loaderTimer);
+      ov.style.display = 'flex';
+      if (num) num.textContent = 'AI';
+      if (lbl) lbl.textContent = label || 'Applying effect...';
+      if (bar) {
+        bar.style.transition = 'none';
+        bar.style.width = '10%';
+        requestAnimationFrame(() => {
+          bar.style.transition = 'width 0.9s linear';
+          bar.style.width = '100%';
+        });
+      }
+
+      loaderTimer = setTimeout(() => {
+        ov.style.display = 'none';
+        busy = false;
+      }, 1000);
+    }
+
+    // Trigger 1s loader on effect/filter/style/tool button clicks
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('button, .ed-chip, .chip, .tool-btn, .effect-item, [data-effect], [data-filter]');
+      if (!btn) return;
+      if (btn.closest('#diosProgOverlay')) return;
+
+      const txt = (btn.innerText || btn.textContent || '').trim();
+      if (!txt || txt.length > 28) return;
+
+      const lower = txt.toLowerCase();
+      // Skip navigation tabs, cancel/close, undo/redo, 4K (has its own 0-100% loader)
+      const skip = ['cancel', 'close', 'x', 'back', 'save', 'download', 'share', 'undo', 'redo', '4k', '4k ai', '4k enhance', 'tools', 'effects', 'retouch', 'remove bg', 'stickers', 'sticker'];
+      if (skip.includes(lower)) return;
+
+      trigger1SecLoader('Applying ' + txt + '...');
+    }, true);
+  })();
+</script>
+
 </body>
 </html>
