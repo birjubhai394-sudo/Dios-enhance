@@ -4247,5 +4247,54 @@
   })();
 </script>
 
+
+<script id="diosCropLoaderJS">
+  (function(){
+    let hideTimer = null;
+
+    function showCropLoading() {
+      const ov = document.getElementById('diosProgOverlay');
+      const bar = document.getElementById('diosProgBar');
+      const num = document.getElementById('diosProgPct');
+      const lbl = document.getElementById('diosProgText');
+      if (ov) ov.style.display = 'flex';
+      if (bar) bar.style.width = '65%';
+      if (num) num.textContent = 'Crop';
+      if (lbl) lbl.textContent = 'Cropping photo...';
+
+      clearTimeout(hideTimer);
+      // Safety auto-hide if image finishes fast or doesn't trigger onload
+      hideTimer = setTimeout(hideCropLoading, 3000);
+    }
+
+    function hideCropLoading() {
+      const ov = document.getElementById('diosProgOverlay');
+      if (ov) ov.style.display = 'none';
+      clearTimeout(hideTimer);
+    }
+
+    // Listen for Crop / Apply Crop button clicks
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('button, .ed-chip, .chip, div');
+      if (!btn) return;
+      const txt = (btn.innerText || btn.textContent || '').trim().toLowerCase();
+      if (txt === 'apply crop' || txt === 'crop done' || txt === 'done crop' || txt === 'apply' && document.body.innerText.toLowerCase().includes('crop')) {
+        showCropLoading();
+        const img = document.getElementById('photoImg');
+        if (img) {
+          const prevSrc = img.src;
+          const check = setInterval(() => {
+            if (img.src !== prevSrc) {
+              clearInterval(check);
+              hideCropLoading();
+            }
+          }, 120);
+          setTimeout(() => clearInterval(check), 3200);
+        }
+      }
+    }, true);
+  })();
+</script>
+
 </body>
 </html>
