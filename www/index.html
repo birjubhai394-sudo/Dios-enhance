@@ -3999,5 +3999,34 @@
   })();
 </script>
 
+
+<script id="diosAiStylesLocalJS">
+  (function(){
+    // Instant local look profiles for Cyberpunk, Anime, Sunset, Snow
+    const styles = {
+      'cyberpunk': 'contrast(1.22) saturate(1.55) hue-rotate(-14deg) brightness(1.04)',
+      'anime':     'contrast(1.16) saturate(1.42) brightness(1.08)',
+      'sunset':    'sepia(0.28) saturate(1.38) contrast(1.08) brightness(1.03)',
+      'snow':      'brightness(1.14) contrast(1.06) saturate(0.72) hue-rotate(180deg) saturate(0.85)'
+    };
+
+    document.addEventListener('click', function(e){
+      const btn = e.target.closest('button, .ed-chip, .chip, div');
+      if (!btn) return;
+      const txt = (btn.innerText || btn.textContent || '').trim().toLowerCase();
+      if (!styles[txt]) return;
+
+      const img = document.getElementById('photoImg');
+      if (!img) return;
+
+      // Apply look immediately without asking for Colab/API
+      img.style.filter = styles[txt];
+      if (typeof setEdStatus === 'function') {
+        setEdStatus(txt.toUpperCase() + ' style applied (Local AI)');
+      }
+    }, true);
+  })();
+</script>
+
 </body>
 </html>
