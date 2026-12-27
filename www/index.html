@@ -4585,5 +4585,110 @@
   })();
 </script>
 
+
+<style id="diosVertZoomCSS">
+  #diosVertZoomWrap {
+    position: fixed;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 9500;
+    background: rgba(20, 20, 28, 0.86);
+    border: 1px solid #3f3f52;
+    border-radius: 99px;
+    padding: 10px 6px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+  }
+  #diosVertZoomPct {
+    color: #e81cff;
+    font-size: 10px;
+    font-weight: 800;
+    min-width: 28px;
+    text-align: center;
+  }
+  #diosVertZoomRange {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    -webkit-appearance: slider-vertical;
+    appearance: slider-vertical;
+    width: 22px;
+    height: 150px;
+    accent-color: #e81cff;
+    cursor: pointer;
+    touch-action: none;
+  }
+  #diosVertZoomReset {
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: #272738;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+</style>
+
+<div id="diosVertZoomWrap">
+  <div id="diosVertZoomPct">0%</div>
+  <input type="range" id="diosVertZoomRange" min="0" max="100" value="0" step="1" />
+  <button id="diosVertZoomReset" title="Reset">↺</button>
+</div>
+
+<script id="diosVertZoomJS">
+  (function(){
+    const wrap = document.getElementById('diosVertZoomWrap');
+    const slider = document.getElementById('diosVertZoomRange');
+    const pctLbl = document.getElementById('diosVertZoomPct');
+    const resetBtn = document.getElementById('diosVertZoomReset');
+    if (!wrap || !slider) return;
+
+    function getImg() {
+      const im = document.getElementById('photoImg');
+      if (im && im.offsetParent !== null) return im;
+      const cv = document.querySelector('canvas');
+      if (cv && cv.offsetParent !== null) return cv;
+      return im;
+    }
+
+    function applyZoom(val) {
+      const v = Math.max(0, Math.min(100, Number(val) || 0));
+      // 0% -> 1x scale, 100% -> 5x scale
+      const scale = 1 + (v / 100) * 4;
+      const el = getImg();
+      if (el) {
+        el.style.setProperty('transform', `scale(${scale.toFixed(2)})`, 'important');
+        el.style.transformOrigin = 'center center';
+        el.style.transition = 'none';
+      }
+      if (pctLbl) pctLbl.textContent = v + '%';
+    }
+
+    slider.addEventListener('input', function() {
+      applyZoom(this.value);
+    });
+
+    resetBtn.addEventListener('click', function() {
+      slider.value = 0;
+      applyZoom(0);
+    });
+
+    // Show slider only inside the photo editor screen
+    setInterval(() => {
+      const el = getImg();
+      wrap.style.display = (el && el.offsetParent !== null) ? 'flex' : 'none';
+    }, 350);
+  })();
+</script>
+
 </body>
 </html>
