@@ -117,6 +117,43 @@
   <meta name="theme-color" content="#060609">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
+
+<style id="diosStaticPhotoLockCSS">
+  /* 1. Keep bottom drawer tight right above the bottom bar (no dead space inside) */
+  #edDrawer {
+    padding: 10px 14px 10px 14px !important;
+    margin-bottom: 0 !important;
+  }
+  #edDrawerContent, #diosFxActionBar {
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  /* 2. ROCK-SOLID PHOTO LOCK: Exactly below top bar, zero bouncing, zero JS resize */
+  .ed-canvas, .canvas-wrap, .photo-wrap, #photoWrap, .ed-stage {
+    transform: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    padding-top: 12px !important;
+    padding-bottom: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  #photoImg {
+    transform: none !important;
+    max-width: 96% !important;
+    max-height: 58vh !important;
+    width: auto !important;
+    height: auto !important;
+    object-fit: contain !important;
+    margin: 0 auto !important;
+    display: block !important;
+    transition: filter 0.12s ease !important;
+  }
+</style>
+
 </head>
 <body>
 
@@ -3844,81 +3881,8 @@
 
 
 
-<style id="diosExactLayoutCSS">
-  /* 1. Remove extra empty space inside & below bottom drawer (Shape, Border, Effects, Retouch) */
-  #edDrawer {
-    padding: 10px 14px 10px 14px !important;
-    margin-bottom: 0 !important;
-  }
-  #edDrawerContent {
-    padding-bottom: 0 !important;
-    margin-bottom: 0 !important;
-  }
-  #diosFxActionBar {
-    margin-bottom: 0 !important;
-    padding-bottom: 0 !important;
-  }
 
-  /* 2. Keep photo cleanly in the upper area — never touching or hiding behind the drawer */
-  .ed-canvas, .canvas-wrap, .photo-wrap, #photoWrap, .ed-stage {
-    transform: none !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: flex-start !important;
-    align-items: center !important;
-    padding-top: 8px !important;
-    padding-bottom: 12px !important;
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-  }
-  #photoImg {
-    transform: none !important;
-    max-width: 100% !important;
-    width: auto !important;
-    height: auto !important;
-    object-fit: contain !important;
-    margin: 0 auto !important;
-    display: block !important;
-  }
-</style>
-<script id="diosExactLayoutJS">
-  (function(){
-    function fitPhotoInUpperSpace(){
-      const im = document.getElementById('photoImg');
-      if(!im) return;
-      const wrap = im.parentElement;
-      const dr = document.getElementById('edDrawer');
-      const topBar = document.querySelector('.ed-top, .top-bar, header');
-      const bottomBar = document.querySelector('.ed-bottom, .bottom-bar, nav');
 
-      const topH = topBar ? topBar.getBoundingClientRect().bottom : 60;
-      let bottomEdge = window.innerHeight;
-
-      if(dr && dr.classList.contains('show')){
-        // Pull drawer tight to sit right on top of the bottom bar with zero dead space
-        if(bottomBar){
-          const bH = Math.max(0, window.innerHeight - bottomBar.getBoundingClientRect().top);
-          dr.style.bottom = bH + 'px';
-        }
-        bottomEdge = dr.getBoundingClientRect().top;
-      } else if(bottomBar){
-        bottomEdge = bottomBar.getBoundingClientRect().top;
-      }
-
-      // Leave a clean 14px breathing gap above the open drawer so photo never touches it
-      const availH = Math.max(120, bottomEdge - topH - 22);
-      if(wrap){
-        wrap.style.justifyContent = (dr && dr.classList.contains('show')) ? 'flex-start' : 'center';
-        wrap.style.paddingTop = (dr && dr.classList.contains('show')) ? '8px' : '0px';
-      }
-      im.style.maxHeight = availH + 'px';
-    }
-
-    fitPhotoInUpperSpace();
-    setInterval(fitPhotoInUpperSpace, 150);
-    window.addEventListener('resize', fitPhotoInUpperSpace);
-  })();
-</script>
 
 </body>
 </html>
