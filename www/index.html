@@ -825,8 +825,7 @@
         <button onclick="localStorage.removeItem('dios_ai_key');document.getElementById('aiKeyInput').value='';setEdStatus('Key cleared');" style="width:100%;padding:9px;border-radius:12px;border:1px solid #323240;background:#23232e;color:#f87171;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:8px;">Clear Saved Key</button>
         <button onclick="document.getElementById('aiKeyModal').remove()" style="width:100%;padding:8px;border:none;background:none;color:#a1a1aa;font-size:13px;cursor:pointer;">Cancel</button>
       </div>`;
-    document.body.appendChild(m);
-    const inp = document.getElementById('aiKeyInput');
+    if (typeof window.triggerReal4K === 'function') { window.triggerReal4K(''); } return; // aiKeyModal removed
     if(inp) inp.value = localStorage.getItem('dios_ai_key') || '';
   }
 
