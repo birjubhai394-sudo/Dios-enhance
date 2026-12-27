@@ -1085,7 +1085,7 @@
 
     function applyPZ(){
       if(sc <= 1){ sc = 1; tx = 0; ty = 0; }
-      im.style.transform = `translate(${tx}px, ${ty}px) scale(${sc})`;
+      /* old zoom 1 disabled */
     }
     function getDist(t){
       return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -1749,7 +1749,7 @@
 
 
 <style>
-  #photoImg{transition:transform 0.22s ease, max-height 0.22s ease;}
+  #photoImg{transition:none !important;}
   .ed-auto-lift{transition:padding-bottom 0.22s ease, box-sizing 0.22s ease; box-sizing:border-box;}
 </style>
 <script>
@@ -2717,7 +2717,7 @@
 
     function applyZoom(){
       if(scale <= 1.01){ scale = 1; tx = 0; ty = 0; }
-      im.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+      /* old zoom 2 disabled */
     }
 
     function resetZoom(){
@@ -4584,8 +4584,8 @@
 
 
 
-  <input type="range" id="diosVertZoomRange" min="0" max="100" value="0" step="1" />
-  <button id="diosVertZoomReset" title="Reset">↺</button>
+  
+  
 </div>
 
 
@@ -4721,28 +4721,28 @@
 </script>
 
 
+
+
+
 <script id="diosPinchZoomJS">
   (function(){
     let scale = 1;
     let tx = 0, ty = 0;
     let startDist = 0, startScale = 1;
     let startX = 0, startY = 0, startTx = 0, startTy = 0;
-    let isPanning = false;
+    let mode = 'none';
     let lastTap = 0;
-    let lastSrc = '';
 
     function getImg() {
       return document.getElementById('photoImg');
     }
 
-    function applyTransform() {
+    function apply() {
       const im = getImg();
       if (!im) return;
-      im.style.touchAction = 'none';
-      im.style.userSelect = 'none';
-      im.style.webkitUserDrag = 'none';
-      im.style.transformOrigin = 'center center';
+      im.style.setProperty('touch-action', 'none', 'important');
       im.style.setProperty('transition', 'none', 'important');
+      im.style.setProperty('transform-origin', 'center center', 'important');
       im.style.setProperty(
         'transform',
         `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`,
@@ -4750,49 +4750,39 @@
       );
     }
 
-    function resetZoom() {
-      scale = 1; tx = 0; ty = 0;
-      applyTransform();
-    }
-
-    function getDist(t1, t2) {
+    function dist(t1, t2) {
       return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
     }
 
-    function isOnEditor(target) {
+    function isEditor(el) {
       const im = getImg();
       if (!im) return false;
-      if (target.closest('button, .ed-circle, .ed-chip, input, #diosDlToast')) return false;
-      const wrap = im.parentElement;
-      return im.contains(target) || (wrap && wrap.contains(target));
+      if (el.closest('button, .ed-circle, .ed-chip, input, #diosDlToast')) return false;
+      return im.contains(el) || (im.parentElement && im.parentElement.contains(el));
     }
 
     window.addEventListener('touchstart', function(e) {
-      if (!isOnEditor(e.target)) return;
-      const im = getImg();
-      if (im && im.src && im.src !== lastSrc) {
-        lastSrc = im.src;
-        resetZoom();
-      }
+      if (!isEditor(e.target)) return;
 
       if (e.touches.length === 2) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        isPanning = false;
-        startDist = getDist(e.touches[0], e.touches[1]);
+        mode = 'pinch';
+        startDist = Math.max(10, dist(e.touches[0], e.touches[1]));
         startScale = scale;
       } else if (e.touches.length === 1) {
         const now = Date.now();
-        if (now - lastTap < 280) {
+        if (now - lastTap < 260 && mode !== 'pinch') {
           e.preventDefault();
           e.stopImmediatePropagation();
-          resetZoom();
+          scale = 1; tx = 0; ty = 0;
+          apply();
           lastTap = 0;
           return;
         }
         lastTap = now;
-        if (scale > 1.02) {
-          isPanning = true;
+        if (scale > 1.05) {
+          mode = 'pan';
           startX = e.touches[0].clientX;
           startY = e.touches[0].clientY;
           startTx = tx;
@@ -4802,28 +4792,33 @@
     }, { passive: false, capture: true });
 
     window.addEventListener('touchmove', function(e) {
-      if (!isOnEditor(e.target)) return;
-
-      if (e.touches.length === 2 && startDist > 0) {
+      if (mode === 'none') return;
+      if (e.touches.length === 2 && mode === 'pinch') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        const dist = getDist(e.touches[0], e.touches[1]);
-        scale = Math.max(1, Math.min(6, startScale * (dist / startDist)));
+        const d = Math.max(10, dist(e.touches[0], e.touches[1]));
+        scale = Math.max(1, Math.min(5, startScale * (d / startDist)));
         if (scale <= 1.02) { tx = 0; ty = 0; }
-        applyTransform();
-      } else if (e.touches.length === 1 && isPanning && scale > 1.02) {
+        apply();
+      } else if (e.touches.length === 1 && mode === 'pan' && scale > 1.05) {
         e.preventDefault();
         e.stopImmediatePropagation();
         tx = startTx + (e.touches[0].clientX - startX);
         ty = startTy + (e.touches[0].clientY - startY);
-        applyTransform();
+        apply();
       }
     }, { passive: false, capture: true });
 
     window.addEventListener('touchend', function(e) {
-      if (e.touches.length < 2) startDist = 0;
-      if (e.touches.length === 0) isPanning = false;
-      if (scale <= 1.02) resetZoom();
+      if (e.touches.length === 0) {
+        mode = 'none';
+        startDist = 0;
+        apply();
+      } else if (e.touches.length === 1 && mode === 'pinch') {
+        mode = 'none';
+        startDist = 0;
+        apply();
+      }
     }, { passive: true, capture: true });
   })();
 </script>
