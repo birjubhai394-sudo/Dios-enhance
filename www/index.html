@@ -5066,7 +5066,37 @@
 </script>
 
 
+
 <!-- diosAdvanceAI -->
+<style>
+  @keyframes diosSpin { to { transform: rotate(360deg); } }
+  @keyframes diosPulseBar {
+    0% { width: 12%; margin-left: 0%; }
+    50% { width: 45%; margin-left: 35%; }
+    100% { width: 12%; margin-left: 88%; }
+  }
+  .dios-spinner {
+    width: 34px; height: 34px; border: 3px solid rgba(255,255,255,0.18);
+    border-top-color: #38bdf8; border-radius: 50%;
+    animation: diosSpin 0.8s linear infinite; margin: 0 auto 8px;
+  }
+  .dios-pbar-wrap {
+    width: 100%; height: 6px; background: #211b36;
+    border-radius: 10px; overflow: hidden; margin-top: 8px;
+  }
+  .dios-pbar-fill {
+    height: 100%; background: linear-gradient(90deg, #0ea5e9, #a855f7);
+    border-radius: 10px; animation: diosPulseBar 1.4s ease-in-out infinite;
+  }
+  .dios-badge {
+    padding: 9px 12px; border-radius: 10px; font-size: 13px;
+    font-weight: 700; margin-bottom: 12px; display: none;
+  }
+  .dios-badge.ok { display: block; background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.45); }
+  .dios-badge.fail { display: block; background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.45); }
+  .dios-badge.warn { display: block; background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.45); }
+</style>
+
 <button id="diosAIBtn" type="button" style="
   position:fixed; left:14px; top:68px; z-index:9998;
   background:linear-gradient(135deg,#0ea5e9,#6366f1);
@@ -5088,10 +5118,20 @@
       <strong style="font-size:15px;">⚡ Advance AI Studio</strong>
       <button id="diosAIClose" type="button" style="background:#26203d; color:#fff; border:none; border-radius:50%; width:30px; height:30px; font-size:16px; cursor:pointer;">×</button>
     </div>
+
+    <div id="diosAILoader" style="display:none; margin:10px 0 14px; padding:14px; background:#1c1730; border-radius:12px; border:1px solid #302854;">
+      <div class="dios-spinner"></div>
+      <div id="diosAILoadText" style="font-size:13px; color:#e2dcff; font-weight:600;">Enhancing...</div>
+      <div class="dios-pbar-wrap"><div class="dios-pbar-fill"></div></div>
+    </div>
+
+    <div id="diosAIBadge" class="dios-badge"></div>
+
     <p id="diosAIStatus" style="font-size:13px; color:#b8b0d8; margin:0 0 12px;">
-      Model select karo — ek busy ho toh dusra try karo!
+      Model select karo aur Run Enhance dabao!
     </p>
-    <img id="diosAIPreview" style="display:none; max-width:100%; max-height:42vh; border-radius:12px; margin:0 auto 12px; border:1px solid #352c59;" />
+
+    <img id="diosAIPreview" style="display:none; max-width:100%; max-height:40vh; border-radius:12px; margin:0 auto 12px; border:1px solid #352c59;" />
 
     <div style="margin-bottom:10px;">
       <select id="diosAIModel" style="width:100%; background:#211b36; color:#fff; border:1px solid #3a3061; border-radius:10px; padding:10px; font-size:13px;">
@@ -5126,6 +5166,9 @@
   const modal = document.getElementById('diosAIModal');
   const closeBtn = document.getElementById('diosAIClose');
   const statusEl = document.getElementById('diosAIStatus');
+  const loaderEl = document.getElementById('diosAILoader');
+  const loadText = document.getElementById('diosAILoadText');
+  const badgeEl = document.getElementById('diosAIBadge');
   const fileIn = document.getElementById('diosAIFile');
   const modelSel = document.getElementById('diosAIModel');
   const scaleSel = document.getElementById('diosAIScale');
@@ -5135,6 +5178,29 @@
 
   let selectedDataUrl = null;
   let resultUrl = null;
+  let timerInt = null;
+
+  function showLoader(msg) {
+    let sec = 0;
+    badgeEl.className = 'dios-badge';
+    badgeEl.textContent = '';
+    statusEl.style.display = 'none';
+    loaderEl.style.display = 'block';
+    loadText.textContent = msg + ' (0s)';
+    clearInterval(timerInt);
+    timerInt = setInterval(() => {
+      sec++;
+      loadText.textContent = msg + ' (' + sec + 's)';
+    }, 1000);
+  }
+
+  function hideLoader(type, text) {
+    clearInterval(timerInt);
+    loaderEl.style.display = 'none';
+    statusEl.style.display = 'none';
+    badgeEl.className = 'dios-badge ' + type;
+    badgeEl.textContent = text;
+  }
 
   btn.addEventListener('click', () => {
     modal.style.display = 'flex';
@@ -5145,7 +5211,10 @@
       prevImg.style.display = 'block';
     }
   });
-  closeBtn.addEventListener('click', () => { modal.style.display = 'none'; });
+  closeBtn.addEventListener('click', () => {
+    clearInterval(timerInt);
+    modal.style.display = 'none';
+  });
 
   fileIn.addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0];
@@ -5156,6 +5225,8 @@
       prevImg.src = selectedDataUrl;
       prevImg.style.display = 'block';
       saveBtn.style.display = 'none';
+      badgeEl.className = 'dios-badge';
+      statusEl.style.display = 'block';
       statusEl.textContent = 'Photo ready! Run Enhance daba do.';
     };
     r.readAsDataURL(f);
@@ -5176,7 +5247,6 @@
         ctx.filter = 'contrast(1.12) saturate(1.15) brightness(1.03)';
         ctx.drawImage(img, 0, 0, w, h);
 
-        // Simple unsharp mask / crispness pass
         const imgData = ctx.getImageData(0, 0, w, h);
         const d = imgData.data;
         const copy = new Uint8ClampedArray(d);
@@ -5233,40 +5303,43 @@
 
   runBtn.addEventListener('click', async () => {
     if (!selectedDataUrl) {
-      statusEl.textContent = 'Pehle koi photo select karo!';
+      hideLoader('fail', '❌ Pehle koi photo select karo!');
       return;
     }
     runBtn.disabled = true;
+    runBtn.textContent = '⏳ Processing...';
     saveBtn.style.display = 'none';
     const mode = modelSel.value;
     const scale = scaleSel.value;
 
     try {
       if (mode === 'gfpgan_face') {
-        statusEl.textContent = '⚡ Local Pro HD Sharpness chal raha hai...';
+        showLoader('Local Pro HD enhance ho raha hai');
         resultUrl = await runLocalHD(selectedDataUrl, scale);
-        statusEl.textContent = '✅ Local Pro HD Enhance complete!';
+        hideLoader('ok', '✅ COMPLETE — Local Pro HD taiyaar hai!');
       } else if (mode === 'auto_fallback') {
-        statusEl.textContent = '⏳ AI try kar raha hai (busy hua toh Local HD lagega)...';
+        showLoader('AI Enhance chal raha hai');
         try {
           resultUrl = await runRemoteAI(selectedDataUrl, scale);
-          statusEl.textContent = '✅ Real-ESRGAN AI Enhance complete!';
+          hideLoader('ok', '✅ COMPLETE — Real-ESRGAN AI enhance done!');
         } catch (e) {
-          statusEl.textContent = '⚠️ AI busy tha, Instant Local HD laga diya!';
+          showLoader('AI busy tha, Local HD lag raha hai');
           resultUrl = await runLocalHD(selectedDataUrl, scale);
+          hideLoader('warn', '⚠️ COMPLETE (Fallback) — AI busy tha, Instant Local HD laga diya!');
         }
       } else {
-        statusEl.textContent = '⏳ Real-ESRGAN AI se upscale ho raha hai (15-40 sec)...';
+        showLoader('Real-ESRGAN AI upscale ho raha hai');
         resultUrl = await runRemoteAI(selectedDataUrl, scale);
-        statusEl.textContent = '✅ Real-ESRGAN AI Enhance complete!';
+        hideLoader('ok', '✅ COMPLETE — Real-ESRGAN AI enhance done!');
       }
       prevImg.src = resultUrl;
       prevImg.style.display = 'block';
       saveBtn.style.display = 'block';
     } catch (err) {
-      statusEl.textContent = '❌ Error: ' + (err.message || err) + ' — Auto Mode ya Local HD try karo!';
+      hideLoader('fail', '❌ FAIL — ' + (err.message || err));
     } finally {
       runBtn.disabled = false;
+      runBtn.textContent = '✨ Run Enhance';
     }
   });
 
