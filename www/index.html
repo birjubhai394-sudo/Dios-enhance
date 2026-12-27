@@ -4296,5 +4296,107 @@
   })();
 </script>
 
+
+<style id="diosUniversalZoomCSS">
+  #photoImg, #photoCanvas, .editor-canvas, .canvas-wrap, canvas, img {
+    touch-action: none;
+  }
+  .dios-zoom-active {
+    transform-origin: center center !important;
+    will-change: transform;
+    position: relative;
+    z-index: 2;
+  }
+</style>
+<script id="diosUniversalZoomJS">
+  (function(){
+    let scale = 1, lastScale = 1;
+    let tx = 0, ty = 0, lastTx = 0, lastTy = 0;
+    let startDist = 0, startX = 0, startY = 0;
+    let lastTap = 0;
+    let activeEl = null;
+
+    function getDist(t) {
+      return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    }
+
+    function findTarget(el) {
+      // Find the visible photo or canvas under user's finger
+      if (!el) return null;
+      const direct = el.closest('#photoImg, #photoCanvas, canvas, img');
+      if (direct) return direct;
+      // If user touches a wrapper/overlay above the photo
+      const img = document.getElementById('photoImg');
+      if (img && img.offsetParent !== null) return img;
+      const c = document.querySelector('canvas');
+      if (c && c.offsetParent !== null) return c;
+      return null;
+    }
+
+    function applyTransform(el) {
+      if (!el) return;
+      el.classList.add('dios-zoom-active');
+      el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+    }
+
+    function resetZoom(el) {
+      scale = lastScale = 1;
+      tx = ty = lastTx = lastTy = 0;
+      if (el) el.style.transform = 'translate3d(0,0,0) scale(1)';
+    }
+
+    document.addEventListener('touchstart', function(e) {
+      // Ignore taps on bottom toolbar or buttons
+      if (e.target.closest('button, .toolbar, .bottom-bar, nav, input, #diosProgOverlay')) return;
+      const target = findTarget(e.target);
+      if (!target) return;
+      activeEl = target;
+
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        startDist = getDist(e.touches);
+        lastScale = scale;
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTap < 280) {
+          resetZoom(activeEl);
+          lastTap = 0;
+          return;
+        }
+        lastTap = now;
+        if (scale > 1) {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          lastTx = tx;
+          lastTy = ty;
+        }
+      }
+    }, { passive: false, capture: true });
+
+    document.addEventListener('touchmove', function(e) {
+      if (!activeEl) return;
+      if (e.touches.length === 2 && startDist > 0) {
+        e.preventDefault();
+        const dist = getDist(e.touches);
+        scale = Math.max(1, Math.min(5, lastScale * (dist / startDist)));
+        if (scale === 1) { tx = 0; ty = 0; }
+        applyTransform(activeEl);
+      } else if (e.touches.length === 1 && scale > 1) {
+        e.preventDefault();
+        tx = lastTx + (e.touches[0].clientX - startX);
+        ty = lastTy + (e.touches[0].clientY - startY);
+        applyTransform(activeEl);
+      }
+    }, { passive: false, capture: true });
+
+    document.addEventListener('touchend', function(e) {
+      if (e.touches.length < 2) {
+        lastScale = scale;
+        startDist = 0;
+      }
+    }, { capture: true });
+  })();
+</script>
+
 </body>
 </html>
