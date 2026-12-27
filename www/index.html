@@ -4164,5 +4164,88 @@
   })();
 </script>
 
+
+<style id="diosPinchZoomCSS">
+  #photoImg {
+    touch-action: none !important;
+    transform-origin: center center;
+    will-change: transform;
+  }
+</style>
+<script id="diosPinchZoomJS">
+  (function(){
+    let scale = 1, lastScale = 1;
+    let tx = 0, ty = 0, lastTx = 0, lastTy = 0;
+    let startDist = 0, startX = 0, startY = 0;
+    let lastTap = 0;
+
+    function getDist(t) {
+      const dx = t[0].clientX - t[1].clientX;
+      const dy = t[0].clientY - t[1].clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    function applyTransform(img) {
+      img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    }
+
+    function resetZoom(img) {
+      scale = lastScale = 1;
+      tx = ty = lastTx = lastTy = 0;
+      applyTransform(img);
+    }
+
+    document.addEventListener('touchstart', function(e) {
+      const img = e.target.closest('#photoImg');
+      if (!img) return;
+
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        startDist = getDist(e.touches);
+        lastScale = scale;
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTap < 280) {
+          resetZoom(img);
+          lastTap = 0;
+          return;
+        }
+        lastTap = now;
+        if (scale > 1) {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          lastTx = tx;
+          lastTy = ty;
+        }
+      }
+    }, { passive: false });
+
+    document.addEventListener('touchmove', function(e) {
+      const img = e.target.closest('#photoImg');
+      if (!img) return;
+
+      if (e.touches.length === 2 && startDist > 0) {
+        e.preventDefault();
+        const dist = getDist(e.touches);
+        scale = Math.max(1, Math.min(5, lastScale * (dist / startDist)));
+        if (scale === 1) { tx = 0; ty = 0; }
+        applyTransform(img);
+      } else if (e.touches.length === 1 && scale > 1) {
+        e.preventDefault();
+        tx = lastTx + (e.touches[0].clientX - startX);
+        ty = lastTy + (e.touches[0].clientY - startY);
+        applyTransform(img);
+      }
+    }, { passive: false });
+
+    document.addEventListener('touchend', function(e) {
+      if (e.touches.length < 2) {
+        lastScale = scale;
+        startDist = 0;
+      }
+    });
+  })();
+</script>
+
 </body>
 </html>
