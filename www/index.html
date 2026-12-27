@@ -3539,61 +3539,7 @@
 </script>
 
 
-<script id="diosStepBackJS">
-  /* STEP-BY-STEP HARDWARE / GESTURE BACK BUTTON HANDLER */
-  (function(){
-    // Push one guard state so the first Back press doesn't exit the app
-    history.pushState({ diosApp: true }, '', location.href);
 
-    window.addEventListener('popstate', function(){
-      // 1. Close full-screen tool modals first (Draw, Shape, Sticker, AI modal)
-      const modals = ['proDrawModal', 'proShapeModal', 'proStickerModal', 'aiReplaceModal'];
-      for(const id of modals){
-        const el = document.getElementById(id);
-        if(el){
-          el.remove();
-          history.pushState({ diosApp: true }, '', location.href);
-          return;
-        }
-      }
-
-      // 2. Close Recent dropdown if open
-      const dd = document.getElementById('diosRecentDropdown');
-      if(dd && dd.classList.contains('show')){
-        dd.classList.remove('show');
-        history.pushState({ diosApp: true }, '', location.href);
-        return;
-      }
-
-      // 3. Close Tools Grid if open
-      const tg = document.getElementById('toolsGrid') || document.querySelector('.tools-grid.show, .tg-overlay.show');
-      if(tg && (tg.classList.contains('show') || tg.classList.contains('open') || tg.style.display === 'block' || tg.style.display === 'flex')){
-        if(typeof closeToolsGrid === 'function') closeToolsGrid();
-        tg.classList.remove('show', 'open', 'active');
-        history.pushState({ diosApp: true }, '', location.href);
-        return;
-      }
-
-      // 4. Close Bottom Drawer (Curves, Effects, Retouch, Border, AI Replace, etc.)
-      const dr = document.getElementById('edDrawer');
-      if(dr && dr.classList.contains('show')){
-        const closeBtn = document.getElementById('diosDrawerCloseBtn');
-        if(closeBtn) closeBtn.click();
-        else dr.classList.remove('show');
-        history.pushState({ diosApp: true }, '', location.href);
-        return;
-      }
-
-      // 5. Nothing open -> keep app open with a gentle re-push (double-back to exit if needed)
-      if(!window._diosExitConfirm){
-        window._diosExitConfirm = true;
-        if(typeof setEdStatus === 'function') setEdStatus('Exit ke liye ek baar aur Back dabaye');
-        history.pushState({ diosApp: true }, '', location.href);
-        setTimeout(() => { window._diosExitConfirm = false; }, 2000);
-      }
-    });
-  })();
-</script>
 
 
 
@@ -3641,6 +3587,165 @@
       e.preventDefault();
       e.stopImmediatePropagation();
     }, true);
+  })();
+</script>
+
+
+<script id="diosApplyAndBackJS">
+  /* 1. PERMANENT APPLY / CANCEL BAR FOR EFFECTS & RETOUCH */
+  (function(){
+    function bakeCurrentFilter(im, filterStr){
+      return new Promise((resolve) => {
+        if(!im || !im.src || !filterStr || filterStr === 'none'){
+          resolve(false);
+          return;
+        }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth || img.width;
+          c.height = img.naturalHeight || img.height;
+          const ctx = c.getContext('2d');
+          ctx.filter = filterStr;
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          try {
+            if(typeof pushHist === 'function') pushHist();
+            const dataUrl = c.toDataURL('image/png');
+            im.style.filter = 'none';
+            im.src = dataUrl;
+            window._activeCssFilter = 'none';
+            if(typeof _resetOrigCaches === 'function') _resetOrigCaches();
+            resolve(true);
+          } catch(err) {
+            resolve(false);
+          }
+        };
+        img.onerror = () => resolve(false);
+        img.src = im.src;
+      });
+    }
+
+    function ensureApplyBar(){
+      const dr = document.getElementById('edDrawer');
+      const ct = document.getElementById('edDrawerContent');
+      if(!dr || !ct || !dr.classList.contains('show')) return;
+      const strip = ct.querySelector('.fx-strip');
+      if(!strip || ct.querySelector('#diosFxActionBar')) return;
+
+      const bar = document.createElement('div');
+      bar.id = 'diosFxActionBar';
+      bar.className = 'ed-row';
+      bar.style.cssText = 'justify-content:space-between;margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);';
+      bar.innerHTML = `
+        <button class="ed-chip" id="diosFxCancelBtn" style="flex:1;">Cancel</button>
+        <button class="ed-chip gold" id="diosFxApplyBtn" style="flex:1;">Apply</button>
+      `;
+      ct.appendChild(bar);
+
+      document.getElementById('diosFxCancelBtn').onclick = () => {
+        const im = document.getElementById('photoImg');
+        if(im) im.style.filter = 'none';
+        window._activeCssFilter = 'none';
+        dr.classList.remove('show');
+        if(typeof setEdStatus === 'function') setEdStatus('Cancelled');
+      };
+
+      document.getElementById('diosFxApplyBtn').onclick = async () => {
+        const im = document.getElementById('photoImg');
+        const f = window._activeCssFilter || (im ? im.style.filter : 'none') || 'none';
+        if(f && f !== 'none'){
+          if(typeof setEdStatus === 'function') setEdStatus('Applying...');
+          const ok = await bakeCurrentFilter(im, f);
+          if(typeof setEdStatus === 'function') setEdStatus(ok ? 'Applied & Fixed!' : 'Applied!');
+        }
+        dr.classList.remove('show');
+      };
+    }
+
+    // Watch drawer content changes and auto-inject Apply/Cancel on Effects & Retouch
+    setInterval(ensureApplyBar, 250);
+  })();
+
+  /* 2. BULLETPROOF STEP-BY-STEP BACK BUTTON (BOTH ANDROID APK & CHROME) */
+  (function(){
+    function keepGuard(){
+      try {
+        history.pushState({ diosLayer: true, t: Date.now() }, '', location.href);
+      } catch(e){}
+    }
+
+    // Push 3 guard states so Android WebView never jumps straight to Home screen
+    keepGuard();
+    setTimeout(keepGuard, 200);
+    setTimeout(keepGuard, 600);
+
+    function handleOneStepBack(){
+      // Layer 1: Full-screen modals (Draw, Shape, Sticker, AI Replace)
+      const modals = ['proDrawModal', 'proShapeModal', 'proStickerModal', 'aiReplaceModal'];
+      for(const id of modals){
+        const el = document.getElementById(id);
+        if(el){
+          el.remove();
+          keepGuard();
+          return true;
+        }
+      }
+
+      // Layer 2: Recent Dropdown
+      const dd = document.getElementById('diosRecentDropdown');
+      if(dd && dd.classList.contains('show')){
+        dd.classList.remove('show');
+        keepGuard();
+        return true;
+      }
+
+      // Layer 3: Tools Grid Overlay
+      const tg = document.getElementById('toolsGrid') || document.querySelector('.tools-grid.show, .tg-overlay.show, .tools-grid.open');
+      if(tg && (tg.classList.contains('show') || tg.classList.contains('open') || tg.style.display === 'block' || tg.style.display === 'flex')){
+        if(typeof closeToolsGrid === 'function') closeToolsGrid();
+        tg.classList.remove('show', 'open', 'active');
+        keepGuard();
+        return true;
+      }
+
+      // Layer 4: Bottom Drawer (Effects, Retouch, Curves, Border, AI Replace)
+      const dr = document.getElementById('edDrawer');
+      if(dr && dr.classList.contains('show')){
+        // Revert any un-applied live CSS filter preview when closing with Back
+        const im = document.getElementById('photoImg');
+        if(im && window._activeCssFilter && window._activeCssFilter !== 'none'){
+          im.style.filter = 'none';
+          window._activeCssFilter = 'none';
+        }
+        dr.classList.remove('show');
+        keepGuard();
+        return true;
+      }
+
+      // Layer 5: Nothing open -> do NOT exit immediately on first press
+      if(!window._diosExitWarn){
+        window._diosExitWarn = true;
+        if(typeof setEdStatus === 'function') setEdStatus('Exit ke liye ek baar aur Back dabaye');
+        keepGuard();
+        setTimeout(() => { window._diosExitWarn = false; }, 2200);
+        return true;
+      }
+      return false;
+    }
+
+    // Browser / WebView popstate
+    window.addEventListener('popstate', function(){
+      handleOneStepBack();
+    });
+
+    // Native Android / Capacitor / Cordova back button event
+    document.addEventListener('backbutton', function(e){
+      if(handleOneStepBack()){
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, false);
   })();
 </script>
 
